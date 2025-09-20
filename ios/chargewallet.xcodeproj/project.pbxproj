@@ -13,23 +13,23 @@
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		E889A1B81ABAEEB9588451A7 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEE4C649685FB6774E4ADCCE /* ExpoModulesProvider.swift */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
-		FE9053C17E2694B8147163F0 /* libPods-lumabitcoin.a in Frameworks */ = {isa = PBXBuildFile; fileRef = CFD67977DFC0E5DB85AB256C /* libPods-lumabitcoin.a */; };
+		FE9053C17E2694B8147163F0 /* libPods-chargewallet.a in Frameworks */ = {isa = PBXBuildFile; fileRef = CFD67977DFC0E5DB85AB256C /* libPods-chargewallet.a */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		13B07F961A680F5B00A75B9A /* lumabitcoin.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = lumabitcoin.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = lumabitcoin/Images.xcassets; sourceTree = "<group>"; };
-		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = lumabitcoin/Info.plist; sourceTree = "<group>"; };
-		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = lumabitcoin/SplashScreen.storyboard; sourceTree = "<group>"; };
-		B58B52383429F0BE133ECD9D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = lumabitcoin/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		13B07F961A680F5B00A75B9A /* chargewallet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = chargewallet.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = chargewallet/Images.xcassets; sourceTree = "<group>"; };
+		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = chargewallet/Info.plist; sourceTree = "<group>"; };
+		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = chargewallet/SplashScreen.storyboard; sourceTree = "<group>"; };
+		B58B52383429F0BE133ECD9D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = chargewallet/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
-		CFD67977DFC0E5DB85AB256C /* libPods-lumabitcoin.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-lumabitcoin.a"; sourceTree = BUILT_PRODUCTS_DIR; };
-		ED090BDA87F983B30C685FF2 /* Pods-lumabitcoin.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-lumabitcoin.release.xcconfig"; path = "Target Support Files/Pods-lumabitcoin/Pods-lumabitcoin.release.xcconfig"; sourceTree = "<group>"; };
+		CFD67977DFC0E5DB85AB256C /* libPods-chargewallet.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-chargewallet.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		ED090BDA87F983B30C685FF2 /* Pods-chargewallet.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-chargewallet.release.xcconfig"; path = "Target Support Files/Pods-chargewallet/Pods-chargewallet.release.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		EEE4C649685FB6774E4ADCCE /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-lumabitcoin/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
-		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = lumabitcoin/AppDelegate.swift; sourceTree = "<group>"; };
-		F11748442D0722820044C1D9 /* lumabitcoin-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "lumabitcoin-Bridging-Header.h"; path = "lumabitcoin/lumabitcoin-Bridging-Header.h"; sourceTree = "<group>"; };
-		F7F258A3EE05237E2F06E719 /* Pods-lumabitcoin.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-lumabitcoin.debug.xcconfig"; path = "Target Support Files/Pods-lumabitcoin/Pods-lumabitcoin.debug.xcconfig"; sourceTree = "<group>"; };
+		EEE4C649685FB6774E4ADCCE /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-chargewallet/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = chargewallet/AppDelegate.swift; sourceTree = "<group>"; };
+		F11748442D0722820044C1D9 /* chargewallet-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "chargewallet-Bridging-Header.h"; path = "chargewallet/chargewallet-Bridging-Header.h"; sourceTree = "<group>"; };
+		F7F258A3EE05237E2F06E719 /* Pods-chargewallet.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-chargewallet.debug.xcconfig"; path = "Target Support Files/Pods-chargewallet/Pods-chargewallet.debug.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -37,32 +37,32 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FE9053C17E2694B8147163F0 /* libPods-lumabitcoin.a in Frameworks */,
+				FE9053C17E2694B8147163F0 /* libPods-chargewallet.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		13B07FAE1A68108700A75B9A /* lumabitcoin */ = {
+		13B07FAE1A68108700A75B9A /* chargewallet */ = {
 			isa = PBXGroup;
 			children = (
 				F11748412D0307B40044C1D9 /* AppDelegate.swift */,
-				F11748442D0722820044C1D9 /* lumabitcoin-Bridging-Header.h */,
+				F11748442D0722820044C1D9 /* chargewallet-Bridging-Header.h */,
 				BB2F792B24A3F905000567C9 /* Supporting */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
 				B58B52383429F0BE133ECD9D /* PrivacyInfo.xcprivacy */,
 			);
-			name = lumabitcoin;
+			name = chargewallet;
 			sourceTree = "<group>";
 		};
 		2D16E6871FA4F8E400B85C8A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				CFD67977DFC0E5DB85AB256C /* libPods-lumabitcoin.a */,
+				CFD67977DFC0E5DB85AB256C /* libPods-chargewallet.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -70,10 +70,9 @@
 		8097B7506933048B130393B3 /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				F7F258A3EE05237E2F06E719 /* Pods-lumabitcoin.debug.xcconfig */,
-				ED090BDA87F983B30C685FF2 /* Pods-lumabitcoin.release.xcconfig */,
+				F7F258A3EE05237E2F06E719 /* Pods-chargewallet.debug.xcconfig */,
+				ED090BDA87F983B30C685FF2 /* Pods-chargewallet.release.xcconfig */,
 			);
-			name = Pods;
 			path = Pods;
 			sourceTree = "<group>";
 		};
@@ -87,7 +86,7 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
-				13B07FAE1A68108700A75B9A /* lumabitcoin */,
+				13B07FAE1A68108700A75B9A /* chargewallet */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
@@ -102,7 +101,7 @@
 		83CBBA001A601CBA00E9B192 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				13B07F961A680F5B00A75B9A /* lumabitcoin.app */,
+				13B07F961A680F5B00A75B9A /* chargewallet.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -113,21 +112,21 @@
 				BB2F792C24A3F905000567C9 /* Expo.plist */,
 			);
 			name = Supporting;
-			path = lumabitcoin/Supporting;
+			path = chargewallet/Supporting;
 			sourceTree = "<group>";
 		};
-		BB931357136E5002F93AF3F3 /* lumabitcoin */ = {
+		BB931357136E5002F93AF3F3 /* chargewallet */ = {
 			isa = PBXGroup;
 			children = (
 				EEE4C649685FB6774E4ADCCE /* ExpoModulesProvider.swift */,
 			);
-			name = lumabitcoin;
+			name = chargewallet;
 			sourceTree = "<group>";
 		};
 		CAF37F18AF51EAB6DD398EA4 /* ExpoModulesProviders */ = {
 			isa = PBXGroup;
 			children = (
-				BB931357136E5002F93AF3F3 /* lumabitcoin */,
+				BB931357136E5002F93AF3F3 /* chargewallet */,
 			);
 			name = ExpoModulesProviders;
 			sourceTree = "<group>";
@@ -135,9 +134,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		13B07F861A680F5B00A75B9A /* lumabitcoin */ = {
+		13B07F861A680F5B00A75B9A /* chargewallet */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "lumabitcoin" */;
+			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "chargewallet" */;
 			buildPhases = (
 				08A4A3CD28434E44B6B9DE2E /* [CP] Check Pods Manifest.lock */,
 				1FCDFCB1FD9E9938238E3DA6 /* [Expo] Configure project */,
@@ -152,9 +151,9 @@
 			);
 			dependencies = (
 			);
-			name = lumabitcoin;
-			productName = lumabitcoin;
-			productReference = 13B07F961A680F5B00A75B9A /* lumabitcoin.app */;
+			name = chargewallet;
+			productName = chargewallet;
+			productReference = 13B07F961A680F5B00A75B9A /* chargewallet.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -170,7 +169,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "lumabitcoin" */;
+			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "chargewallet" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -183,7 +182,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				13B07F861A680F5B00A75B9A /* lumabitcoin */,
+				13B07F861A680F5B00A75B9A /* chargewallet */,
 			);
 		};
 /* End PBXProject section */
@@ -233,7 +232,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-lumabitcoin-checkManifestLockResult.txt",
+				"$(DERIVED_FILE_DIR)/Pods-chargewallet-checkManifestLockResult.txt",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -257,7 +256,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# This script configures Expo modules and generates the modules provider file.\nbash -l -c \"./Pods/Target\\ Support\\ Files/Pods-lumabitcoin/expo-configure-project.sh\"\n";
+			shellScript = "# This script configures Expo modules and generates the modules provider file.\nbash -l -c \"./Pods/Target\\ Support\\ Files/Pods-chargewallet/expo-configure-project.sh\"\n";
 		};
 		800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -265,7 +264,7 @@
 			files = (
 			);
 			inputPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-lumabitcoin/Pods-lumabitcoin-resources.sh",
+				"${PODS_ROOT}/Target Support Files/Pods-chargewallet/Pods-chargewallet-resources.sh",
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/EXConstants.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/ExpoConstants_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoFileSystem/ExpoFileSystem_privacy.bundle",
@@ -336,7 +335,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-lumabitcoin/Pods-lumabitcoin-resources.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-chargewallet/Pods-chargewallet-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		8EBB559DD519FEA4D63957FA /* [CP] Embed Pods Frameworks */ = {
@@ -345,7 +344,7 @@
 			files = (
 			);
 			inputPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-lumabitcoin/Pods-lumabitcoin-frameworks.sh",
+				"${PODS_ROOT}/Target Support Files/Pods-chargewallet/Pods-chargewallet-frameworks.sh",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/hermes-engine/Pre-built/hermes.framework/hermes",
 			);
 			name = "[CP] Embed Pods Frameworks";
@@ -354,7 +353,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-lumabitcoin/Pods-lumabitcoin-frameworks.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-chargewallet/Pods-chargewallet-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
@@ -374,18 +373,20 @@
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = F7F258A3EE05237E2F06E719 /* Pods-lumabitcoin.debug.xcconfig */;
+			baseConfigurationReference = F7F258A3EE05237E2F06E719 /* Pods-chargewallet.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = lumabitcoin/lumabitcoin.entitlements;
+				CODE_SIGN_ENTITLEMENTS = chargewallet/chargewallet.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 76544T4GU4;
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"FB_SONARKIT_ENABLED=1",
 				);
-				INFOPLIST_FILE = lumabitcoin/Info.plist;
+				INFOPLIST_FILE = chargewallet/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -398,25 +399,29 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.anonymous.luma-bitcoin";
-				PRODUCT_NAME = lumabitcoin;
-				SWIFT_OBJC_BRIDGING_HEADER = "lumabitcoin/lumabitcoin-Bridging-Header.h";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.anonymous.charge-wallet";
+				PRODUCT_NAME = "ChargeWallet";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "chargewallet/chargewallet-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1";
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = ED090BDA87F983B30C685FF2 /* Pods-lumabitcoin.release.xcconfig */;
+			baseConfigurationReference = ED090BDA87F983B30C685FF2 /* Pods-chargewallet.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = lumabitcoin/lumabitcoin.entitlements;
+				CODE_SIGN_ENTITLEMENTS = chargewallet/chargewallet.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
-				INFOPLIST_FILE = lumabitcoin/Info.plist;
+				DEVELOPMENT_TEAM = 76544T4GU4;
+				INFOPLIST_FILE = chargewallet/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -429,11 +434,13 @@
 					"-lc++",
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.anonymous.luma-bitcoin";
-				PRODUCT_NAME = lumabitcoin;
-				SWIFT_OBJC_BRIDGING_HEADER = "lumabitcoin/lumabitcoin-Bridging-Header.h";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.anonymous.charge-wallet";
+				PRODUCT_NAME = "ChargeWallet";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "chargewallet/chargewallet-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1";
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
@@ -565,7 +572,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "lumabitcoin" */ = {
+		13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "chargewallet" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				13B07F941A680F5B00A75B9A /* Debug */,
@@ -574,7 +581,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "lumabitcoin" */ = {
+		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "chargewallet" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,

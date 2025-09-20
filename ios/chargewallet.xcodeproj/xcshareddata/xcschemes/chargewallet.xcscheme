@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "lumabitcoin.app"
-               BlueprintName = "lumabitcoin"
-               ReferencedContainer = "container:lumabitcoin.xcodeproj">
+               BuildableName = "ChargeWallet.app"
+               BlueprintName = "chargewallet"
+               ReferencedContainer = "container:chargewallet.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "lumabitcoinTests.xctest"
-               BlueprintName = "lumabitcoinTests"
-               ReferencedContainer = "container:lumabitcoin.xcodeproj">
+               BuildableName = "chargewalletTests.xctest"
+               BlueprintName = "chargewalletTests"
+               ReferencedContainer = "container:chargewallet.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "lumabitcoin.app"
-            BlueprintName = "lumabitcoin"
-            ReferencedContainer = "container:lumabitcoin.xcodeproj">
+            BuildableName = "ChargeWallet.app"
+            BlueprintName = "chargewallet"
+            ReferencedContainer = "container:chargewallet.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "lumabitcoin.app"
-            BlueprintName = "lumabitcoin"
-            ReferencedContainer = "container:lumabitcoin.xcodeproj">
+            BuildableName = "ChargeWallet.app"
+            BlueprintName = "chargewallet"
+            ReferencedContainer = "container:chargewallet.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

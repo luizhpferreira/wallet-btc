@@ -45,8 +45,6 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
       // Carregar todas as carteiras
       const allWallets = await multiWalletService.loadWallets();
       setWallets(allWallets);
-      
-      console.log('✅ Carteiras carregadas:', allWallets.length);
     } catch (error) {
       console.error('Erro ao carregar carteiras:', error);
       setWallets([]);
@@ -93,7 +91,7 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
       // Salvar nova carteira no sistema de múltiplas carteiras
       const walletInfo = {
         id: multiWalletService.generateWalletId(),
-        name: `Carteira ${new Date().toLocaleDateString()}`,
+        name: `Carteira ${wallets.length + 1}`,
         address: newWallet.addresses?.bech32 || newWallet.addresses?.p2pkh || 'N/A',
         balance: 0,
         isActive: true,
@@ -102,7 +100,6 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
       };
 
       await multiWalletService.addWallet(walletInfo);
-      console.log('✅ Nova carteira salva:', walletInfo);
 
       // Recarregar lista de carteiras
       await loadWallets();
@@ -148,6 +145,11 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
 
   const handleSelectWallet = async (walletId: string) => {
     try {
+      if (!walletId) {
+        Alert.alert('Erro', 'ID da carteira inválido');
+        return;
+      }
+      
       // Definir como carteira ativa
       await multiWalletService.setActiveWallet(walletId);
       
@@ -188,13 +190,14 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
     return `${balance.toLocaleString()} sats`;
   };
 
-  const renderWalletItem = ({ item }: { item: WalletInfo }) => (
-    <ResponsiveCard>
-      <TouchableOpacity
-        style={styles.walletItem}
-        onPress={() => handleSelectWallet(item.id)}
-        activeOpacity={0.7}
-      >
+  const renderWalletItem = ({ item }: { item: WalletInfo }) => {
+    return (
+      <ResponsiveCard>
+        <TouchableOpacity
+          style={styles.walletItem}
+          onPress={() => handleSelectWallet(item.id)}
+          activeOpacity={0.7}
+        >
         <View style={styles.walletInfo}>
           <View style={styles.walletHeader}>
             <Text style={styles.walletName}>{item.name}</Text>
@@ -217,7 +220,8 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
         </TouchableOpacity>
       </TouchableOpacity>
     </ResponsiveCard>
-  );
+    );
+  };
 
   // Estilos dinâmicos baseados no dispositivo
   const dynamicStyles = StyleSheet.create({
@@ -425,16 +429,6 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: spacing.xxl,
-  },
-  loadingText: {
-    fontSize: 16,
-    color: colors.text.secondary,
   },
   walletsList: {
     paddingVertical: spacing.md,

@@ -33,7 +33,7 @@ export const BitcoinPreferencesScreen: React.FC<BitcoinPreferencesScreenProps> =
 
       Alert.alert(
         'Deletar Carteira',
-        `Tem certeza que deseja deletar "${activeWallet.name}"? Esta ação não pode ser desfeita.\n\nCertifique-se de ter anotado seu mnemônico antes de continuar.`,
+        'Certifique-se de ter anotado suas palavras-chave',
         [
           {
             text: 'Cancelar',
@@ -55,12 +55,7 @@ export const BitcoinPreferencesScreen: React.FC<BitcoinPreferencesScreenProps> =
                   await bitcoinService.instance.deleteWallet();
                 }
                 
-                Alert.alert('Sucesso', 'Carteira deletada com sucesso!', [
-                  {
-                    text: 'OK',
-                    onPress: () => navigation.navigate('Bitcoin'),
-                  },
-                ]);
+                navigation.navigate('Bitcoin');
               } catch (error) {
                 console.error('Erro ao deletar carteira:', error);
                 Alert.alert('Erro', 'Falha ao deletar carteira');

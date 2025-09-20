@@ -1733,31 +1733,25 @@ export class BitcoinService {
   // Carrega carteira do AsyncStorage
   async loadWallet(): Promise<BitcoinWallet | null> {
     try {
-      console.log('🔍 [DEBUG] loadWallet - Iniciando carregamento da carteira...');
       const walletData = await AsyncStorage.getItem(this.STORAGE_KEY);
       if (!walletData) {
-        console.log('🔍 [DEBUG] loadWallet - Nenhuma carteira encontrada no AsyncStorage');
         return null;
       }
 
-      console.log('🔍 [DEBUG] loadWallet - Dados da carteira encontrados, parseando...');
       const parsed = JSON.parse(walletData);
       this.mnemonic = parsed.mnemonic;
       this.seed = new Uint8Array(parsed.seed);
       
       // Validar seed antes de criar HDKey
       if (!this.seed || this.seed.length === 0) {
-        console.error('❌ Seed vazio ou inválido no AsyncStorage - limpando dados corrompidos');
         // Limpar dados corrompidos
         await AsyncStorage.removeItem(this.STORAGE_KEY);
         return null;
       }
       
-      console.log('🔍 [DEBUG] loadWallet - Criando HDKey...');
       this.root = HDKey.fromMasterSeed(this.seed);
 
       // Gerar endereços
-      console.log('🔍 [DEBUG] loadWallet - Gerando endereços...');
       const key = this.getKey();
       const publicKey = new Uint8Array(Buffer.from(key.publicKey, 'hex'));
       const addresses = this.generateAllAddresses(publicKey);
@@ -1768,8 +1762,6 @@ export class BitcoinService {
         root: this.root,
         addresses: addresses,
       };
-
-      console.log('✅ [DEBUG] loadWallet - Carteira carregada com sucesso');
       return wallet;
     } catch (error) {
       console.error('❌ [DEBUG] loadWallet - Erro ao carregar carteira:', error);

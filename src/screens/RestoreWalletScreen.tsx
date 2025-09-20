@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { colors, spacing } from '../theme';
 import { bitcoinService } from '../services/bitcoinService';
+import { multiWalletService } from '../services/multiWalletService';
 import { useDeviceInfo } from '../hooks/useDeviceInfo';
 
 interface RestoreWalletScreenProps {
@@ -50,17 +51,29 @@ export const RestoreWalletScreen: React.FC<RestoreWalletScreenProps> = ({ naviga
     }
   };
 
-  const handleConfirmRestore = () => {
-    Alert.alert(
-      'Carteira Restaurada!',
-      'Sua carteira Bitcoin foi restaurada com sucesso.',
-      [
-        {
-          text: 'OK',
-          onPress: () => navigation.navigate('WalletHome', { wallet }),
-        },
-      ]
-    );
+  const handleConfirmRestore = async () => {
+    try {
+      // Obter número da próxima carteira
+      const existingWallets = await multiWalletService.loadWallets();
+      const nextWalletNumber = existingWallets.length + 1;
+      
+      // Salvar a carteira restaurada usando o multiWalletService
+      await multiWalletService.addWallet({
+        id: multiWalletService.generateWalletId(),
+        name: `Carteira ${nextWalletNumber}`,
+        address: '', // Será preenchido automaticamente
+        balance: 0,
+        mnemonic: mnemonic.trim(),
+        isActive: true,
+        createdAt: new Date().toISOString(),
+      });
+      
+      // Ir direto para a tela principal
+      navigation.navigate('Bitcoin');
+    } catch (error) {
+      console.error('Erro ao salvar carteira restaurada:', error);
+      Alert.alert('Erro', 'Falha ao salvar carteira restaurada');
+    }
   };
 
   const handleClearMnemonic = () => {

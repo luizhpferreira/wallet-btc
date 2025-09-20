@@ -1,17 +1,19 @@
 {
   "expo": {
-    "name": "luma-bitcoin",
-    "slug": "luma-bitcoin",
+    "name": "Charge Wallet",
+    "slug": "charge-wallet",
     "version": "1.0.4",
+    "icon": "./assets/1024x1024-Wallpapers-020-1.jpg",
     "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "com.anonymous.luma-bitcoin",
+      "bundleIdentifier": "com.anonymous.charge-wallet",
+      "displayName": "Charge Wallet",
       "infoPlist": {
         "NSCameraUsageDescription": "Este app precisa de acesso à câmera para escanear QR codes de endereços Bitcoin."
       }
     },
     "android": {
-      "package": "com.anonymous.lumabitcoin",
+      "package": "com.anonymous.chargewallet",
       "permissions": [
         "CAMERA"
       ]
@@ -25,7 +27,7 @@
       ]
     ],
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/1024x1024-Wallpapers-020-1.jpg"
     },
     "extra": {
       "eas": {

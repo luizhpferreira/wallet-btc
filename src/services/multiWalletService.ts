@@ -18,9 +18,7 @@ export class MultiWalletService {
   // Salvar múltiplas carteiras
   async saveWallets(wallets: WalletInfo[]): Promise<void> {
     try {
-      console.log('🔍 [DEBUG] saveWallets - Salvando múltiplas carteiras:', wallets.length);
       await AsyncStorage.setItem(this.STORAGE_KEY, JSON.stringify(wallets));
-      console.log('✅ Múltiplas carteiras salvas:', wallets.length);
     } catch (error) {
       console.error('❌ Erro ao salvar múltiplas carteiras:', error);
       throw error;
@@ -30,14 +28,37 @@ export class MultiWalletService {
   // Carregar múltiplas carteiras
   async loadWallets(): Promise<WalletInfo[]> {
     try {
-      console.log('🔍 [DEBUG] loadWallets - Iniciando carregamento de múltiplas carteiras...');
       const walletsData = await AsyncStorage.getItem(this.STORAGE_KEY);
       if (walletsData) {
         const wallets = JSON.parse(walletsData);
-        console.log('✅ Múltiplas carteiras carregadas:', wallets.length);
-        return wallets;
+        
+        // Corrigir carteiras sem ID válido e nomes antigos
+        const fixedWallets = wallets.map((wallet: any, index: number) => {
+          let updatedWallet = { ...wallet };
+          
+          // Corrigir ID se necessário
+          if (!wallet.id || wallet.id === 'undefined' || wallet.id === 'null') {
+            updatedWallet.id = this.generateWalletId();
+          }
+          
+          // Corrigir nome se for "Carteira Restaurada"
+          if (wallet.name === 'Carteira Restaurada') {
+            updatedWallet.name = `Carteira ${index + 1}`;
+          }
+          
+          return updatedWallet;
+        });
+        
+        // Se houve correções, salvar de volta
+        const needsUpdate = fixedWallets.some((wallet: WalletInfo, index: number) => 
+          wallet.id !== wallets[index].id || wallet.name !== wallets[index].name
+        );
+        if (needsUpdate) {
+          await this.saveWallets(fixedWallets);
+        }
+        
+        return fixedWallets;
       }
-      console.log('🔍 [DEBUG] loadWallets - Nenhuma carteira encontrada');
       return [];
     } catch (error) {
       console.error('❌ Erro ao carregar múltiplas carteiras:', error);
@@ -48,7 +69,12 @@ export class MultiWalletService {
   // Adicionar nova carteira
   async addWallet(walletInfo: WalletInfo): Promise<void> {
     try {
-      console.log('🔍 [DEBUG] addWallet - Adicionando nova carteira:', walletInfo.name);
+      // Garantir que a carteira tenha um ID válido
+      const walletWithId = {
+        ...walletInfo,
+        id: walletInfo.id || this.generateWalletId()
+      };
+      
       const existingWallets = await this.loadWallets();
       
       // Desativar todas as outras carteiras
@@ -59,14 +85,12 @@ export class MultiWalletService {
       
       // Adicionar nova carteira como ativa
       updatedWallets.push({
-        ...walletInfo,
+        ...walletWithId,
         isActive: true
       });
       
       await this.saveWallets(updatedWallets);
-      await this.setActiveWallet(walletInfo.id);
-      
-      console.log('✅ Nova carteira adicionada:', walletInfo.name);
+      await this.setActiveWallet(walletWithId.id);
     } catch (error) {
       console.error('❌ Erro ao adicionar carteira:', error);
       throw error;
@@ -76,7 +100,10 @@ export class MultiWalletService {
   // Definir carteira ativa
   async setActiveWallet(walletId: string): Promise<void> {
     try {
-      console.log('🔍 [DEBUG] setActiveWallet - Definindo carteira ativa:', walletId);
+      if (!walletId || walletId === 'undefined' || walletId === 'null') {
+        throw new Error('ID da carteira inválido');
+      }
+      
       await AsyncStorage.setItem(this.ACTIVE_WALLET_KEY, walletId);
       
       // Atualizar status das carteiras
@@ -87,7 +114,6 @@ export class MultiWalletService {
       }));
       
       await this.saveWallets(updatedWallets);
-      console.log('✅ Carteira ativa definida:', walletId);
     } catch (error) {
       console.error('❌ Erro ao definir carteira ativa:', error);
       throw error;
@@ -97,18 +123,13 @@ export class MultiWalletService {
   // Obter carteira ativa
   async getActiveWallet(): Promise<WalletInfo | null> {
     try {
-      console.log('🔍 [DEBUG] getActiveWallet - Iniciando busca por carteira ativa...');
       const activeWalletId = await AsyncStorage.getItem(this.ACTIVE_WALLET_KEY);
-      console.log('🔍 [DEBUG] getActiveWallet - ID da carteira ativa:', activeWalletId);
       if (!activeWalletId) {
-        console.log('🔍 [DEBUG] getActiveWallet - Nenhuma carteira ativa encontrada');
         return null;
       }
       
       const wallets = await this.loadWallets();
-      console.log('🔍 [DEBUG] getActiveWallet - Total de carteiras carregadas:', wallets.length);
       const activeWallet = wallets.find(wallet => wallet.id === activeWalletId) || null;
-      console.log('🔍 [DEBUG] getActiveWallet - Carteira ativa encontrada:', !!activeWallet);
       return activeWallet;
     } catch (error) {
       console.error('❌ Erro ao obter carteira ativa:', error);
@@ -119,29 +140,22 @@ export class MultiWalletService {
   // Migrar carteira atual para sistema de múltiplas carteiras
   async migrateCurrentWallet(): Promise<void> {
     try {
-      console.log('🔍 [DEBUG] migrateCurrentWallet - Iniciando migração...');
       const existingWallets = await this.loadWallets();
-      console.log('🔍 [DEBUG] migrateCurrentWallet - Carteiras existentes:', existingWallets.length);
       
       // Se já existem carteiras, não migrar
       if (existingWallets.length > 0) {
-        console.log('✅ Sistema de múltiplas carteiras já existe');
         return;
       }
       
       // Verificar se há carteira atual
       const hasCurrentWallet = await bitcoinService.instance.hasWallet();
-      console.log('🔍 [DEBUG] migrateCurrentWallet - Tem carteira atual:', hasCurrentWallet);
       if (!hasCurrentWallet) {
-        console.log('✅ Nenhuma carteira atual para migrar');
         return;
       }
       
       // Carregar carteira atual
       const currentWallet = await bitcoinService.instance.loadWallet();
-      console.log('🔍 [DEBUG] migrateCurrentWallet - Carteira atual carregada:', !!currentWallet);
       if (!currentWallet) {
-        console.log('✅ Carteira atual não encontrada');
         return;
       }
       
@@ -159,8 +173,6 @@ export class MultiWalletService {
       // Salvar como primeira carteira
       await this.saveWallets([walletInfo]);
       await this.setActiveWallet(walletInfo.id);
-      
-      console.log('✅ Carteira atual migrada para sistema de múltiplas carteiras');
     } catch (error) {
       console.error('❌ Erro ao migrar carteira atual:', error);
       throw error;
@@ -180,7 +192,6 @@ export class MultiWalletService {
       }
       
       await this.saveWallets(updatedWallets);
-      console.log('✅ Carteira removida:', walletId);
     } catch (error) {
       console.error('❌ Erro ao remover carteira:', error);
       throw error;
@@ -190,7 +201,6 @@ export class MultiWalletService {
   // Gerar ID único para nova carteira
   generateWalletId(): string {
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
-    console.log('🔍 [DEBUG] generateWalletId - ID gerado:', id);
     return id;
   }
 }

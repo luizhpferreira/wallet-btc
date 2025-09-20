@@ -9,6 +9,7 @@ import {
   SafeAreaView,
   Modal,
   Linking,
+  RefreshControl,
 } from 'react-native';
 import { colors, spacing } from '../theme';
 import { bitcoinService } from '../services/bitcoinService';
@@ -17,6 +18,9 @@ import { multiWalletService } from '../services/multiWalletService';
 import { Ionicons } from '@expo/vector-icons';
 import { useDeviceInfo } from '../hooks/useDeviceInfo';
 import * as Clipboard from 'expo-clipboard';
+import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system';
+
 // import { BackupButton } from '../components/BackupButton';
 
 interface BitcoinScreenProps {
@@ -38,10 +42,10 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   const [txDetails, setTxDetails] = useState<{ fromAddress?: string; toAddress?: string } | null>(null);
   const [loadingTxDetails, setLoadingTxDetails] = useState(false);
   const [allWallets, setAllWallets] = useState<any[]>([]);
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [newWallet, setNewWallet] = useState<any>(null);
   const [showMnemonic, setShowMnemonic] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const deviceInfo = useDeviceInfo();
 
   useEffect(() => {
@@ -51,10 +55,8 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
 
   const loadAllWallets = async () => {
     try {
-      console.log('🔍 [DEBUG] loadAllWallets - Carregando todas as carteiras...');
       const wallets = await multiWalletService.loadWallets();
       setAllWallets(wallets);
-      console.log('✅ [DEBUG] loadAllWallets - Carteiras carregadas:', wallets.length);
     } catch (error) {
       console.error('❌ [DEBUG] loadAllWallets - Erro ao carregar carteiras:', error);
     }
@@ -105,81 +107,77 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
 
   const checkWallet = async () => {
     try {
-      console.log('🔍 [DEBUG] checkWallet - Iniciando verificação de carteira...');
       // Migrar carteira atual se necessário
       await multiWalletService.migrateCurrentWallet();
       
       // Obter carteira ativa
       const activeWallet = await multiWalletService.getActiveWallet();
-      console.log('🔍 [DEBUG] checkWallet - Carteira ativa encontrada:', !!activeWallet);
       
       if (activeWallet) {
-        console.log('🔍 [DEBUG] checkWallet - Definindo hasWallet como true');
         setHasWallet(true);
         
-        // Carregar carteira do BitcoinService usando o mnemônico
-        if (activeWallet.mnemonic) {
-          try {
-            const loadedWallet = await bitcoinService.instance.restoreWallet(activeWallet.mnemonic);
-            if (loadedWallet) {
-              setWallet(loadedWallet);
-              await checkBackendAndLoadBalance(loadedWallet);
-              await loadTransactions(loadedWallet);
-            }
-          } catch (error) {
-            console.error('Erro ao restaurar carteira ativa:', error);
-            // Se não conseguir restaurar, assumir que não há carteira
-            console.log('🔍 [DEBUG] checkWallet - Erro ao restaurar, definindo hasWallet como false');
-            setHasWallet(false);
-            setWallet(null);
+        // Carregar carteira do BitcoinService (sem regenerar)
+        try {
+          const loadedWallet = await bitcoinService.instance.loadWallet();
+          if (loadedWallet) {
+            setWallet(loadedWallet);
+            await checkBackendAndLoadBalance(loadedWallet);
+            await loadTransactions(loadedWallet);
           }
+        } catch (error) {
+          console.error('Erro ao carregar carteira:', error);
+          // Se não conseguir carregar, assumir que não há carteira
+          setHasWallet(false);
+          setWallet(null);
         }
       } else {
-        console.log('🔍 [DEBUG] checkWallet - Nenhuma carteira ativa, definindo hasWallet como false');
         setHasWallet(false);
         setWallet(null);
       }
     } catch (error) {
       console.error('Erro ao verificar carteira:', error);
       // Se houver erro, assumir que não há carteira
-      console.log('🔍 [DEBUG] checkWallet - Erro geral, definindo hasWallet como false');
       setHasWallet(false);
       setWallet(null);
     } finally {
       setIsChecking(false);
       setIsLoading(false);
-      console.log('🔍 [DEBUG] checkWallet - Verificação concluída');
     }
   };
 
 
   const handleRestoreWallet = () => {
-    console.log('🔍 [DEBUG] handleRestoreWallet - Navegando para tela de restaurar carteira');
     navigation.navigate('RestoreWallet');
+  };
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      // Atualizar saldo e histórico simultaneamente
+      if (wallet) {
+        await Promise.all([
+          checkBackendAndLoadBalance(wallet),
+          loadTransactions(wallet)
+        ]);
+      }
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const checkBackendAndLoadBalance = async (currentWallet: any) => {
     try {
-      console.log('🔍 Verificando disponibilidade do backend...');
       const isAvailable = await bitcoinService.instance.isBackendAvailable();
-      console.log('✅ Backend disponível:', isAvailable);
       setBackendAvailable(isAvailable);
       
       if (isAvailable && currentWallet) {
         // Priorizar Bech32, depois Legacy, depois P2SH
         const walletAddress = currentWallet.addresses.bech32 || currentWallet.addresses.p2pkh || currentWallet.addresses.p2sh;
-        console.log('🔍 Carregando saldo para endereço:', walletAddress);
         // Carregar saldo real do backend (usar Bech32 por padrão)
         const addressBalance = await bitcoinService.instance.getAddressBalance(walletAddress);
-        console.log('✅ Resposta do saldo:', addressBalance);
         const balanceInBTC = addressBalance.balance / 100000000;
-        console.log('💰 Saldo convertido para BTC:', balanceInBTC);
         setBalance(balanceInBTC);
-        console.log('✅ Saldo real carregado:', addressBalance.balance, 'sats');
       } else {
-        console.log('⚠️ Backend não disponível ou carteira não carregada');
-        console.log('Backend disponível:', isAvailable);
-        console.log('Carteira carregada:', !!currentWallet);
       }
     } catch (error) {
       console.error('❌ Erro ao carregar saldo do backend:', error);
@@ -199,9 +197,7 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
         return;
       }
       
-      console.log('🔍 Carregando transações para endereço:', walletAddress);
       const transactions = await bitcoinService.instance.getTransactions(walletAddress);
-      console.log('✅ Transações carregadas:', transactions.length);
       
       setTransactions(transactions);
     } catch (error) {
@@ -291,29 +287,25 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   };
 
 
-  const handleCreateWallet = () => {
-    console.log('🔍 [DEBUG] Botão "Criar Nova Carteira" clicado');
-    console.log('🔍 [DEBUG] Estado atual - hasWallet:', hasWallet, 'isChecking:', isChecking);
-    setShowCreateModal(true);
-    console.log('🔍 [DEBUG] Modal deve estar visível agora');
+  const handleCreateWallet = async () => {
+    await handleGenerateWallet();
   };
 
   const handleGenerateWallet = async () => {
     try {
-      console.log('🔍 [DEBUG] Iniciando geração de carteira...');
       setIsCreating(true);
       
       // Verificar se o serviço está disponível
       if (!bitcoinService.instance) {
-        console.error('❌ [DEBUG] Serviço Bitcoin não está disponível');
         throw new Error('Serviço Bitcoin não está disponível');
       }
       
-      console.log('🔍 [DEBUG] Serviço Bitcoin disponível, gerando carteira...');
       const wallet = await bitcoinService.instance.generateWallet();
-      console.log('✅ [DEBUG] Carteira gerada com sucesso');
+      console.log('🔍 [DEBUG] Wallet gerada:', wallet ? 'OK' : 'NULL');
       setNewWallet(wallet);
       setShowMnemonic(true);
+      console.log('✅ Modal de mnemônico exibido - clique em "Continuar" ou "Fazer Backup" para salvar a carteira');
+      console.log('🔍 [DEBUG] showMnemonic:', true, 'newWallet:', wallet ? 'OK' : 'NULL');
     } catch (error) {
       console.error('❌ [DEBUG] Erro ao gerar carteira:', error);
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
@@ -328,7 +320,6 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
 
   const handleConfirmMnemonic = async () => {
     try {
-      console.log('🔍 [DEBUG] handleConfirmMnemonic - Iniciando confirmação do mnemônico...');
       if (!newWallet) {
         Alert.alert('Erro', 'Carteira não encontrada');
         return;
@@ -345,58 +336,83 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
         mnemonic: newWallet.mnemonic || ''
       };
 
-      console.log('🔍 [DEBUG] handleConfirmMnemonic - Salvando carteira no sistema de múltiplas carteiras...');
       await multiWalletService.addWallet(walletInfo);
-      console.log('✅ Nova carteira salva:', walletInfo);
 
       // Recarregar carteiras
-      console.log('🔍 [DEBUG] handleConfirmMnemonic - Recarregando carteiras...');
       await loadAllWallets();
       await checkWallet();
 
       // Fechar modal
-      console.log('🔍 [DEBUG] handleConfirmMnemonic - Fechando modal...');
-      setShowCreateModal(false);
       setShowMnemonic(false);
       setNewWallet(null);
 
-      Alert.alert(
-        'Carteira Criada!',
-        'Sua nova carteira Bitcoin foi criada com sucesso.',
-        [{ text: 'OK' }]
-      );
     } catch (error) {
       console.error('❌ [DEBUG] handleConfirmMnemonic - Erro ao salvar nova carteira:', error);
       Alert.alert('Erro', 'Não foi possível salvar a nova carteira.');
     }
   };
 
-  const handleBackupLater = () => {
-    console.log('🔍 [DEBUG] handleBackupLater - Usuário escolheu fazer backup depois');
-    Alert.alert(
-      'Atenção!',
-      'É altamente recomendado fazer backup do seu mnemônico agora. Você pode fazer isso depois nas configurações.',
-      [
-        {
-          text: 'Fazer Backup Agora',
-          onPress: handleConfirmMnemonic,
-        },
-        {
-          text: 'Depois',
-          onPress: handleConfirmMnemonic, // Salvar carteira mesmo sem backup
-          style: 'cancel',
-        },
-      ]
-    );
+  const handleBackupNow = async () => {
+    try {
+      if (!newWallet?.mnemonic) {
+        Alert.alert('Erro', 'Palavras-chave não encontradas');
+        return;
+      }
+
+      // Ir direto para o compartilhamento
+      await shareBackup();
+    } catch (error) {
+      console.error('Erro ao fazer backup:', error);
+      Alert.alert('Erro', 'Não foi possível fazer o backup das palavras-chave');
+    }
+  };
+
+  const shareBackup = async () => {
+    try {
+      // Verificar se temos as palavras-chave
+      const mnemonic = newWallet?.mnemonic || newWallet?.seedPhrase || '';
+      
+      if (!mnemonic) {
+        Alert.alert('Erro', 'Palavras-chave não encontradas');
+        return;
+      }
+
+      const backupText = `Backup da Carteira Bitcoin\n\nPalavras-chave:\n${mnemonic}`;
+
+      // Criar arquivo temporário
+      const fileName = `backup-carteira-${Date.now()}.txt`;
+      const fileUri = `${FileSystem.documentDirectory}${fileName}`;
+      
+      // Escrever o backup no arquivo
+      await FileSystem.writeAsStringAsync(fileUri, backupText, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+
+      // Compartilhar o arquivo
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: 'text/plain',
+          dialogTitle: 'Compartilhar Backup da Carteira',
+        });
+      } else {
+        // Fallback: copiar para clipboard
+        await Clipboard.setStringAsync(backupText);
+      }
+      
+      // Salvar carteira após backup
+      handleConfirmMnemonic();
+    } catch (error) {
+      console.error('Erro ao fazer backup:', error);
+      Alert.alert('Erro', 'Não foi possível fazer o backup das palavras-chave');
+    }
   };
 
 
 
   const handleDeleteWallet = () => {
-    console.log('🔍 [DEBUG] handleDeleteWallet - Usuário solicitou deletar carteira');
     Alert.alert(
       'Deletar Carteira',
-      'Tem certeza que deseja deletar sua carteira atual? Esta ação não pode ser desfeita.\n\nCertifique-se de ter anotado seu mnemônico antes de continuar.',
+      'Certifique-se de ter anotado suas palavras-chave',
       [
         {
           text: 'Cancelar',
@@ -407,10 +423,8 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             try {
-              console.log('🔍 [DEBUG] handleDeleteWallet - Deletando carteira...');
               await bitcoinService.instance.deleteWallet();
               setHasWallet(false);
-              Alert.alert('Sucesso', 'Carteira deletada com sucesso!');
             } catch (error) {
               console.error('❌ [DEBUG] handleDeleteWallet - Erro ao deletar carteira:', error);
               Alert.alert('Erro', 'Falha ao deletar carteira');
@@ -438,18 +452,15 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   }
 
   // Se não há carteira, mostrar a tela de criação
-  console.log('🔍 [DEBUG] hasWallet:', hasWallet, 'isChecking:', isChecking);
   if (!hasWallet && !isChecking) {
     return (
       <View style={styles.container}>
         <View style={styles.content}>
           <View style={styles.bitcoinSection}>
-            <View style={styles.welcomeCard}>
-              <Text style={styles.welcomeTitle}>Bem-vindo ao Bitcoin</Text>
-              <Text style={styles.welcomeText}>
-                Crie sua carteira não-custodial e tenha controle total sobre seus bitcoins.
-              </Text>
-            </View>
+            <Text style={styles.welcomeTitle}>Bem-vindo ao Bitcoin</Text>
+            <Text style={styles.welcomeText}>
+              Crie sua carteira não-custodial e tenha controle total sobre seus bitcoins.
+            </Text>
           </View>
 
           {/* Opções de carteira */}
@@ -473,106 +484,7 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
           </View>
         </View>
 
-        {/* Botão na parte inferior */}
-        <View style={styles.bottomButtons}>
-          <TouchableOpacity
-            style={styles.bottomButton}
-            onPress={handleCreateWallet}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.bottomButtonText}>₿ Bitcoin</Text>
-          </TouchableOpacity>
-        </View>
 
-        {/* Modal de Criação de Carteira */}
-        <Modal
-          visible={showCreateModal}
-          animationType="slide"
-          presentationStyle="fullScreen"
-          onRequestClose={() => setShowCreateModal(false)}
-        >
-          <SafeAreaView style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <TouchableOpacity
-                style={styles.modalCloseButton}
-                onPress={() => setShowCreateModal(false)}
-              >
-                <Text style={styles.modalCloseText}>Cancelar</Text>
-              </TouchableOpacity>
-              <Text style={styles.modalTitle}>Nova Carteira</Text>
-              <View style={styles.modalHeaderSpacer} />
-            </View>
-
-            {isCreating ? (
-              <View style={styles.loadingContainer}>
-                <Text style={styles.loadingText}>Gerando sua carteira...</Text>
-                <Text style={styles.loadingSubtext}>Isso pode levar alguns segundos</Text>
-              </View>
-            ) : showMnemonic && newWallet ? (
-              <ScrollView style={styles.modalContent}>
-                {/* Aviso de Segurança */}
-                <View style={styles.warningContainer}>
-                  <Text style={styles.warningIcon}>⚠️</Text>
-                  <Text style={styles.warningTitle}>Importante</Text>
-                  <Text style={styles.warningText}>
-                    Anote seu mnemônico em um local seguro. Se você perder este mnemônico, 
-                    perderá acesso permanente aos seus bitcoins.
-                  </Text>
-                </View>
-
-                {/* Mnemônico */}
-                <View style={styles.mnemonicContainer}>
-                  <Text style={styles.createWalletTitle}>Seu mnemônico:</Text>
-                  <View style={styles.mnemonicWords}>
-                    {newWallet.mnemonic.split(' ').map((word: string, index: number) => (
-                      <View key={index} style={styles.mnemonicWord}>
-                        <Text style={styles.mnemonicWordNumber}>{index + 1}</Text>
-                        <Text style={styles.mnemonicWordText}>{word}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-
-                {/* Botões */}
-                <View style={styles.modalButton}>
-                  <TouchableOpacity
-                    style={styles.secondaryModalButton}
-                    onPress={handleBackupLater}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.secondaryModalButtonText}>Fazer Backup Depois</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.primaryModalButton}
-                    onPress={handleConfirmMnemonic}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.primaryModalButtonText}>Continuar</Text>
-                  </TouchableOpacity>
-                </View>
-              </ScrollView>
-            ) : (
-              <View style={styles.modalContent}>
-                <View style={styles.createWalletContainer}>
-                  <Text style={styles.createWalletTitle}>Criar Nova Carteira</Text>
-                  <Text style={styles.createWalletText}>
-                    Uma nova carteira Bitcoin será criada com um mnemônico único. 
-                    Certifique-se de anotar o mnemônico em local seguro.
-                  </Text>
-                  <TouchableOpacity
-                    style={[styles.createButton, isCreating && styles.createButtonDisabled]}
-                    onPress={handleGenerateWallet}
-                    disabled={isCreating}
-                  >
-                    <Text style={styles.createButtonText}>
-                      {isCreating ? 'Criando...' : 'Criar Carteira'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-          </SafeAreaView>
-        </Modal>
       </View>
     );
   }
@@ -623,7 +535,7 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
         </TouchableOpacity>
         <View style={styles.headerContent}>
           <Text style={dynamicStyles.title}>
-            {wallet ? allWallets.find(w => w.isActive)?.name || 'Carteira Bitcoin' : 'Carteira Bitcoin'}
+            Carteira Bitcoin
           </Text>
         </View>
         <TouchableOpacity
@@ -637,6 +549,9 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />
+        }
       >
         {/* Cards de Carteiras */}
         <ScrollView 
@@ -838,46 +753,33 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
         </View>
       </Modal>
 
-
-      {/* Modal de Criação de Carteira */}
-      <Modal
-        visible={showCreateModal}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setShowCreateModal(false)}
-      >
-        <SafeAreaView style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity
-              style={styles.modalCloseButton}
-              onPress={() => setShowCreateModal(false)}
-            >
-              <Text style={styles.modalCloseText}>Cancelar</Text>
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>Nova Carteira</Text>
-            <View style={styles.modalHeaderSpacer} />
-          </View>
-
-          {isCreating ? (
-            <View style={styles.loadingContainer}>
-              <Text style={styles.loadingText}>Gerando sua carteira...</Text>
-              <Text style={styles.loadingSubtext}>Isso pode levar alguns segundos</Text>
+      {/* Modal de Mnemônico */}
+      {showMnemonic && newWallet && (
+        <Modal
+          visible={showMnemonic}
+          animationType="slide"
+          presentationStyle="fullScreen"
+          onRequestClose={() => setShowMnemonic(false)}
+        >
+          <SafeAreaView style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Sua Carteira</Text>
             </View>
-          ) : showMnemonic && newWallet ? (
+
             <ScrollView style={styles.modalContent}>
               {/* Aviso de Segurança */}
               <View style={styles.warningContainer}>
                 <Text style={styles.warningIcon}>⚠️</Text>
                 <Text style={styles.warningTitle}>Importante</Text>
                 <Text style={styles.warningText}>
-                  Anote seu mnemônico em um local seguro. Se você perder este mnemônico, 
+                  Anote suas palavras-chave em um local seguro. Se você perder estas palavras-chave, 
                   perderá acesso permanente aos seus bitcoins.
                 </Text>
               </View>
 
-              {/* Mnemônico */}
+              {/* Palavras-chave */}
               <View style={styles.mnemonicContainer}>
-                <Text style={styles.mnemonicTitle}>Mnemônico da Carteira</Text>
+                <Text style={styles.createWalletTitle}>Suas palavras-chave:</Text>
                 <View style={styles.mnemonicWords}>
                   {newWallet.mnemonic.split(' ').map((word: string, index: number) => (
                     <View key={index} style={styles.mnemonicWord}>
@@ -888,55 +790,38 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
                 </View>
               </View>
 
-              {/* Instruções */}
-              <View style={styles.instructionsContainer}>
-                <Text style={styles.instructionsTitle}>Como Fazer Backup</Text>
-                <Text style={styles.instructionText}>1. Anote as 12 palavras em ordem em um papel</Text>
-                <Text style={styles.instructionText}>2. Guarde o papel em um local seguro</Text>
-                <Text style={styles.instructionText}>3. Nunca compartilhe seu mnemônico com ninguém</Text>
-                <Text style={styles.instructionText}>4. Considere fazer múltiplas cópias em locais diferentes</Text>
-              </View>
-            </ScrollView>
-          ) : (
-            <View style={styles.modalContent}>
-              <View style={styles.createWalletContainer}>
-                <Text style={styles.createWalletTitle}>Criar Nova Carteira</Text>
-                <Text style={styles.createWalletText}>
-                  Uma nova carteira Bitcoin será criada com um mnemônico único. 
-                  Certifique-se de anotar o mnemônico em local seguro.
-                </Text>
+              {/* Botões */}
+              <View style={styles.modalButtonContainer}>
                 <TouchableOpacity
-                  style={[styles.createButton, isCreating && styles.createButtonDisabled]}
-                  onPress={handleGenerateWallet}
-                  disabled={isCreating}
+                  style={styles.modalButton}
+                  onPress={handleBackupNow}
+                  activeOpacity={0.7}
                 >
-                  <Text style={styles.createButtonText}>
-                    {isCreating ? 'Criando...' : 'Criar Carteira'}
-                  </Text>
+                  <Text style={styles.modalButtonText}>Fazer Backup</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  style={styles.modalButton}
+                  onPress={handleConfirmMnemonic}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.modalButtonText}>Continuar</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-          )}
-
-          {showMnemonic && newWallet && (
-            <View style={styles.modalBottomButtons}>
+              
+              {/* Botão Cancelar */}
               <TouchableOpacity
-                style={[styles.modalButton, styles.secondaryModalButton]}
-                onPress={handleBackupLater}
+                style={styles.cancelButton}
+                onPress={() => setShowMnemonic(false)}
+                activeOpacity={0.7}
               >
-                <Text style={styles.secondaryModalButtonText}>Depois</Text>
+                <Text style={styles.cancelButtonText}>Cancelar</Text>
               </TouchableOpacity>
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
+      )}
 
-              <TouchableOpacity
-                style={[styles.modalButton, styles.primaryModalButton]}
-                onPress={handleConfirmMnemonic}
-              >
-                <Text style={styles.primaryModalButtonText}>Continuar</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </SafeAreaView>
-      </Modal>
     </SafeAreaView>
   );
 };
@@ -1604,13 +1489,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border.light,
   },
-  modalButton: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: 25,
-    alignItems: 'center',
-    marginHorizontal: spacing.sm,
-  },
   secondaryModalButton: {
     backgroundColor: 'transparent',
     borderWidth: 1,
@@ -1628,5 +1506,33 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: colors.text.onPrimary,
+  },
+  // Novos estilos para botões mais suaves
+  modalButtonContainer: {
+    marginTop: spacing.xl,
+    marginBottom: spacing.lg,
+  },
+  modalButton: {
+    backgroundColor: colors.primary.main,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    borderRadius: 25,
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  modalButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.text.onPrimary,
+  },
+  cancelButton: {
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    marginTop: spacing.sm,
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: colors.text.secondary,
   },
 });

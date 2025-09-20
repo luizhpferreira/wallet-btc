@@ -139,27 +139,17 @@ export const BitcoinPreferencesScreen: React.FC<BitcoinPreferencesScreenProps> =
             </TouchableOpacity>
           </ResponsiveCard>
 
-          {/* Zona de Perigo */}
           <ResponsiveCard>
-            <Text style={styles.cardTitle}>Zona de Perigo</Text>
             
             <TouchableOpacity
-              style={styles.preferenceItem}
+              style={styles.deleteButton}
               onPress={handleDeleteWallet}
               activeOpacity={0.7}
               disabled={loading}
             >
-              <View style={styles.preferenceContent}>
-                <View style={styles.preferenceText}>
-                  <Text style={[styles.preferenceTitle, { color: '#e74c3c' }]}>
-                    {loading ? 'Deletando...' : 'Deletar Carteira'}
-                  </Text>
-                  <Text style={styles.preferenceDescription}>
-                    Remove permanentemente a carteira do dispositivo
-                  </Text>
-                </View>
-              </View>
-              <Text style={styles.arrowText}>›</Text>
+              <Text style={styles.deleteButtonText}>
+                {loading ? 'Deletando...' : 'Deletar Carteira'}
+              </Text>
             </TouchableOpacity>
           </ResponsiveCard>
         </ScrollView>
@@ -244,6 +234,8 @@ const styles = StyleSheet.create({
   },
   preferenceText: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   preferenceTitle: {
     fontSize: 16,
@@ -254,6 +246,19 @@ const styles = StyleSheet.create({
   preferenceDescription: {
     fontSize: 14,
     color: colors.text.secondary,
+  },
+  deleteButton: {
+    backgroundColor: '#e74c3c',
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.text.onPrimary,
   },
   arrowText: {
     fontSize: 20,

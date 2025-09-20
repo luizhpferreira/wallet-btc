@@ -10,6 +10,7 @@ import {
   Modal,
   Linking,
   RefreshControl,
+  ActivityIndicator,
 } from 'react-native';
 import { colors, spacing } from '../theme';
 import { bitcoinService } from '../services/bitcoinService';
@@ -300,6 +301,9 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
         throw new Error('Serviço Bitcoin não está disponível');
       }
       
+      // Adicionar delay para mostrar o loading
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
       const wallet = await bitcoinService.instance.generateWallet();
       console.log('🔍 [DEBUG] Wallet gerada:', wallet ? 'OK' : 'NULL');
       setNewWallet(wallet);
@@ -466,11 +470,19 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
           {/* Opções de carteira */}
           <View style={styles.walletOptions}>
             <TouchableOpacity
-              style={styles.primaryOption}
+              style={[styles.primaryOption, isCreating && styles.primaryOptionDisabled]}
               onPress={handleCreateWallet}
               activeOpacity={0.8}
+              disabled={isCreating}
             >
-              <Text style={styles.primaryOptionText}>Criar Nova Carteira</Text>
+              {isCreating ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="small" color={colors.text.onPrimary} style={styles.loadingSpinner} />
+                  <Text style={styles.primaryOptionText}>Criando Carteira...</Text>
+                </View>
+              ) : (
+                <Text style={styles.primaryOptionText}>Criar Nova Carteira</Text>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -483,6 +495,76 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
             
           </View>
         </View>
+
+        {/* Modal de Mnemônico */}
+        {showMnemonic && newWallet && (
+          <Modal
+            visible={showMnemonic}
+            animationType="slide"
+            presentationStyle="fullScreen"
+            transparent={false}
+            onRequestClose={() => setShowMnemonic(false)}
+          >
+            <SafeAreaView style={styles.modalContainer}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Sua Carteira</Text>
+              </View>
+
+              <ScrollView style={styles.modalContent}>
+                {/* Aviso de Segurança */}
+                <View style={styles.warningContainer}>
+                  <Text style={styles.warningIcon}>⚠️</Text>
+                  <Text style={styles.warningTitle}>Importante</Text>
+                  <Text style={styles.warningText}>
+                    Anote suas palavras-chave em um local seguro. Se você perder estas palavras-chave, 
+                    perderá acesso permanente aos seus bitcoins.
+                  </Text>
+                </View>
+
+                {/* Palavras-chave */}
+                <View style={styles.mnemonicContainer}>
+                  <Text style={styles.createWalletTitle}>Suas palavras-chave:</Text>
+                  <View style={styles.mnemonicWords}>
+                    {newWallet.mnemonic.split(' ').map((word: string, index: number) => (
+                      <View key={index} style={styles.mnemonicWord}>
+                        <Text style={styles.mnemonicWordNumber}>{index + 1}</Text>
+                        <Text style={styles.mnemonicWordText}>{word}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Botões */}
+                <View style={styles.modalButtonContainer}>
+                  <TouchableOpacity
+                    style={styles.modalButton}
+                    onPress={handleBackupNow}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.modalButtonText}>Fazer Backup</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    style={styles.modalButton}
+                    onPress={handleConfirmMnemonic}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.modalButtonText}>Continuar</Text>
+                  </TouchableOpacity>
+                </View>
+                
+                {/* Botão Cancelar */}
+                <TouchableOpacity
+                  style={styles.cancelButton}
+                  onPress={() => setShowMnemonic(false)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.cancelButtonText}>Cancelar</Text>
+                </TouchableOpacity>
+              </ScrollView>
+            </SafeAreaView>
+          </Modal>
+        )}
 
 
       </View>
@@ -753,74 +835,6 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
         </View>
       </Modal>
 
-      {/* Modal de Mnemônico */}
-      {showMnemonic && newWallet && (
-        <Modal
-          visible={showMnemonic}
-          animationType="slide"
-          presentationStyle="fullScreen"
-          onRequestClose={() => setShowMnemonic(false)}
-        >
-          <SafeAreaView style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Sua Carteira</Text>
-            </View>
-
-            <ScrollView style={styles.modalContent}>
-              {/* Aviso de Segurança */}
-              <View style={styles.warningContainer}>
-                <Text style={styles.warningIcon}>⚠️</Text>
-                <Text style={styles.warningTitle}>Importante</Text>
-                <Text style={styles.warningText}>
-                  Anote suas palavras-chave em um local seguro. Se você perder estas palavras-chave, 
-                  perderá acesso permanente aos seus bitcoins.
-                </Text>
-              </View>
-
-              {/* Palavras-chave */}
-              <View style={styles.mnemonicContainer}>
-                <Text style={styles.createWalletTitle}>Suas palavras-chave:</Text>
-                <View style={styles.mnemonicWords}>
-                  {newWallet.mnemonic.split(' ').map((word: string, index: number) => (
-                    <View key={index} style={styles.mnemonicWord}>
-                      <Text style={styles.mnemonicWordNumber}>{index + 1}</Text>
-                      <Text style={styles.mnemonicWordText}>{word}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-
-              {/* Botões */}
-              <View style={styles.modalButtonContainer}>
-                <TouchableOpacity
-                  style={styles.modalButton}
-                  onPress={handleBackupNow}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.modalButtonText}>Fazer Backup</Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity
-                  style={styles.modalButton}
-                  onPress={handleConfirmMnemonic}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.modalButtonText}>Continuar</Text>
-                </TouchableOpacity>
-              </View>
-              
-              {/* Botão Cancelar */}
-              <TouchableOpacity
-                style={styles.cancelButton}
-                onPress={() => setShowMnemonic(false)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.cancelButtonText}>Cancelar</Text>
-              </TouchableOpacity>
-            </ScrollView>
-          </SafeAreaView>
-        </Modal>
-      )}
 
     </SafeAreaView>
   );
@@ -905,6 +919,19 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: colors.text.onPrimary,
+  },
+  primaryOptionDisabled: {
+    backgroundColor: colors.primary.light,
+    opacity: 0.7,
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 24, // Altura fixa para manter o botão do mesmo tamanho
+  },
+  loadingSpinner: {
+    marginRight: spacing.sm,
   },
   secondaryOption: {
     backgroundColor: 'transparent',
@@ -1351,12 +1378,6 @@ const styles = StyleSheet.create({
   modalContent: {
     flex: 1,
     padding: spacing.lg,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: spacing.xxl,
   },
   loadingText: {
     fontSize: 18,

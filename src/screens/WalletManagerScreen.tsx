@@ -150,11 +150,30 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
         return;
       }
       
+      console.log('🔍 [DEBUG] handleSelectWallet - Ativando carteira:', walletId);
+      
       // Definir como carteira ativa
       await multiWalletService.setActiveWallet(walletId);
+      console.log('✅ [DEBUG] handleSelectWallet - Carteira definida como ativa');
+      
+      // Obter mnemônico da nova carteira ativa
+      const mnemonic = await multiWalletService.loadWalletMnemonic(walletId);
+      console.log('🔍 [DEBUG] handleSelectWallet - Mnemônico carregado:', mnemonic ? 'EXISTE' : 'NÃO EXISTE');
+      
+      if (mnemonic) {
+        // Reconfigurar bitcoinService com o novo mnemônico
+        console.log('🔍 [DEBUG] handleSelectWallet - Reconfigurando bitcoinService...');
+        await bitcoinService.instance.restoreWallet(mnemonic);
+        console.log('✅ [DEBUG] handleSelectWallet - bitcoinService reconfigurado');
+      } else {
+        console.log('❌ [DEBUG] handleSelectWallet - Mnemônico não encontrado para carteira:', walletId);
+        Alert.alert('Erro', 'Mnemônico da carteira não encontrado');
+        return;
+      }
       
       // Recarregar lista para atualizar status
       await loadWallets();
+      console.log('✅ [DEBUG] handleSelectWallet - Lista de carteiras recarregada');
       
       Alert.alert(
         'Carteira Ativada', 
@@ -167,7 +186,7 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
         ]
       );
     } catch (error) {
-      console.error('Erro ao selecionar carteira:', error);
+      console.error('❌ [DEBUG] handleSelectWallet - Erro ao selecionar carteira:', error);
       Alert.alert('Erro', 'Não foi possível ativar a carteira selecionada.');
     }
   };

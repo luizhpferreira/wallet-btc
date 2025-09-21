@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { colors, spacing } from '../theme';
 import { bitcoinService } from '../services/bitcoinService';
+import { multiWalletService } from '../services/multiWalletService';
 import { ResponsiveContainer, ResponsiveCard } from '../components';
 import { useDeviceInfo } from '../hooks/useDeviceInfo';
 import * as Clipboard from 'expo-clipboard';
@@ -32,16 +33,52 @@ export const BackupWalletScreen: React.FC<BackupWalletScreenProps> = ({ navigati
   const loadWallet = async () => {
     try {
       setLoading(true);
-      const loadedWallet = await bitcoinService.instance.loadWallet();
-      if (loadedWallet) {
-        setWallet(loadedWallet);
-        setMnemonic(loadedWallet.mnemonic || '');
+      console.log('🔍 [DEBUG] BackupWalletScreen - Carregando carteira ativa...');
+      
+      // Carregar carteira ativa do multiWalletService
+      const activeWallet = await multiWalletService.getActiveWallet();
+      console.log('🔍 [DEBUG] BackupWalletScreen - Carteira ativa:', activeWallet ? activeWallet.name : 'NÃO ENCONTRADA');
+      
+      if (activeWallet) {
+        // Carregar mnemônico específico da carteira
+        const mnemonic = await multiWalletService.loadWalletMnemonic(activeWallet.id);
+        console.log('🔍 [DEBUG] BackupWalletScreen - Mnemônico carregado:', mnemonic ? 'EXISTE' : 'NÃO EXISTE');
+        console.log('🔍 [DEBUG] BackupWalletScreen - Mnemônico completo:', mnemonic);
+        
+        if (mnemonic) {
+          // Carregar carteira completa do bitcoinService para obter os endereços
+          console.log('🔍 [DEBUG] BackupWalletScreen - Carregando carteira completa do bitcoinService...');
+          const fullWallet = await bitcoinService.instance.loadWallet();
+          console.log('🔍 [DEBUG] BackupWalletScreen - Carteira completa carregada:', fullWallet ? 'SIM' : 'NÃO');
+          
+          if (fullWallet) {
+            // Combinar informações da carteira ativa com os endereços completos
+            const walletWithAddresses = {
+              ...activeWallet,
+              addresses: fullWallet.addresses
+            };
+            setWallet(walletWithAddresses);
+            setMnemonic(mnemonic);
+            console.log('✅ [DEBUG] BackupWalletScreen - Carteira completa e mnemônico carregados com sucesso');
+            console.log('🔍 [DEBUG] BackupWalletScreen - Endereços:', fullWallet.addresses);
+          } else {
+            // Fallback: usar apenas as informações da carteira ativa
+            setWallet(activeWallet);
+            setMnemonic(mnemonic);
+            console.log('⚠️ [DEBUG] BackupWalletScreen - Usando informações básicas da carteira (endereços não disponíveis)');
+          }
+        } else {
+          console.log('❌ [DEBUG] BackupWalletScreen - Mnemônico não encontrado para carteira:', activeWallet.name);
+          Alert.alert('Erro', 'Mnemônico da carteira não encontrado');
+          navigation.goBack();
+        }
       } else {
-        Alert.alert('Erro', 'Carteira não encontrada');
+        console.log('❌ [DEBUG] BackupWalletScreen - Nenhuma carteira ativa encontrada');
+        Alert.alert('Erro', 'Nenhuma carteira ativa encontrada');
         navigation.goBack();
       }
     } catch (error) {
-      console.error('Erro ao carregar carteira:', error);
+      console.error('❌ [DEBUG] BackupWalletScreen - Erro ao carregar carteira:', error);
       Alert.alert('Erro', 'Falha ao carregar carteira');
       navigation.goBack();
     } finally {
@@ -59,14 +96,7 @@ export const BackupWalletScreen: React.FC<BackupWalletScreenProps> = ({ navigati
   };
 
   const handleShowMnemonic = () => {
-    Alert.alert(
-      'Mostrar Mnemônico',
-      'Certifique-se de que ninguém pode ver sua tela antes de continuar.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Mostrar', onPress: () => setShowMnemonic(true) },
-      ]
-    );
+    setShowMnemonic(true);
   };
 
   // Estilos dinâmicos baseados no dispositivo
@@ -112,7 +142,7 @@ export const BackupWalletScreen: React.FC<BackupWalletScreenProps> = ({ navigati
               <Text style={styles.warningIcon}>⚠️</Text>
               <Text style={styles.warningTitle}>Importante</Text>
               <Text style={styles.warningText}>
-                Anote seu mnemônico em um local seguro. Se você perder este mnemônico, 
+                Anote suas palavras-chave em um local seguro. Se você perder estas palavras-chave, 
                 perderá acesso permanente aos seus bitcoins.
               </Text>
             </View>
@@ -120,7 +150,7 @@ export const BackupWalletScreen: React.FC<BackupWalletScreenProps> = ({ navigati
 
           {/* Mnemônico */}
           <ResponsiveCard>
-            <Text style={styles.cardTitle}>Mnemônico da Carteira</Text>
+            <Text style={styles.cardTitle}>Palavras-chave da Carteira</Text>
             
             {!showMnemonic ? (
               <TouchableOpacity
@@ -128,7 +158,7 @@ export const BackupWalletScreen: React.FC<BackupWalletScreenProps> = ({ navigati
                 onPress={handleShowMnemonic}
                 activeOpacity={0.7}
               >
-                <Text style={styles.showButtonText}>Mostrar Mnemônico</Text>
+                <Text style={styles.showButtonText}>Mostrar palavras-chave</Text>
               </TouchableOpacity>
             ) : (
               <View style={styles.mnemonicContainer}>
@@ -146,7 +176,7 @@ export const BackupWalletScreen: React.FC<BackupWalletScreenProps> = ({ navigati
                   onPress={handleCopyMnemonic}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.copyButtonText}>Copiar Mnemônico</Text>
+                  <Text style={styles.copyButtonText}>Copiar palavras-chave</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -201,7 +231,7 @@ export const BackupWalletScreen: React.FC<BackupWalletScreenProps> = ({ navigati
             <View style={styles.instructionItem}>
               <Text style={styles.instructionNumber}>3</Text>
               <Text style={styles.instructionText}>
-                Nunca compartilhe seu mnemônico com ninguém
+                Nunca compartilhe suas palavras-chave com ninguém
               </Text>
             </View>
             

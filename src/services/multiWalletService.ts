@@ -49,6 +49,17 @@ export class MultiWalletService {
           return updatedWallet;
         });
         
+        // Carregar mnemonic individual para cada carteira
+        const walletsWithMnemonic = await Promise.all(
+          fixedWallets.map(async (wallet: WalletInfo) => {
+            const mnemonic = await this.loadWalletMnemonic(wallet.id);
+            return {
+              ...wallet,
+              mnemonic: mnemonic || wallet.mnemonic || ''
+            };
+          })
+        );
+        
         // Se houve correções, salvar de volta
         const needsUpdate = fixedWallets.some((wallet: WalletInfo, index: number) => 
           wallet.id !== wallets[index].id || wallet.name !== wallets[index].name
@@ -57,7 +68,7 @@ export class MultiWalletService {
           await this.saveWallets(fixedWallets);
         }
         
-        return fixedWallets;
+        return walletsWithMnemonic;
       }
       return [];
     } catch (error) {
@@ -91,6 +102,11 @@ export class MultiWalletService {
       
       await this.saveWallets(updatedWallets);
       await this.setActiveWallet(walletWithId.id);
+      
+      // Salvar as palavras-chave da nova carteira separadamente
+      if (walletWithId.mnemonic) {
+        await this.saveWalletMnemonic(walletWithId.id, walletWithId.mnemonic);
+      }
     } catch (error) {
       console.error('❌ Erro ao adicionar carteira:', error);
       throw error;
@@ -173,6 +189,11 @@ export class MultiWalletService {
       // Salvar como primeira carteira
       await this.saveWallets([walletInfo]);
       await this.setActiveWallet(walletInfo.id);
+      
+      // Salvar o mnemonic da primeira carteira separadamente
+      if (walletInfo.mnemonic) {
+        await this.saveWalletMnemonic(walletInfo.id, walletInfo.mnemonic);
+      }
     } catch (error) {
       console.error('❌ Erro ao migrar carteira atual:', error);
       throw error;
@@ -195,6 +216,31 @@ export class MultiWalletService {
     } catch (error) {
       console.error('❌ Erro ao remover carteira:', error);
       throw error;
+    }
+  }
+
+  // Salvar mnemonic de uma carteira específica
+  async saveWalletMnemonic(walletId: string, mnemonic: string): Promise<void> {
+    try {
+      const key = `wallet_mnemonic_${walletId}`;
+      await AsyncStorage.setItem(key, mnemonic);
+      console.log(`✅ [DEBUG] Mnemonic salvo para carteira ${walletId}`);
+    } catch (error) {
+      console.error('❌ Erro ao salvar mnemonic da carteira:', error);
+      throw error;
+    }
+  }
+
+  // Carregar mnemonic de uma carteira específica
+  async loadWalletMnemonic(walletId: string): Promise<string | null> {
+    try {
+      const key = `wallet_mnemonic_${walletId}`;
+      const mnemonic = await AsyncStorage.getItem(key);
+      console.log(`🔍 [DEBUG] Mnemonic carregado para carteira ${walletId}:`, mnemonic ? 'EXISTE' : 'NÃO EXISTE');
+      return mnemonic;
+    } catch (error) {
+      console.error('❌ Erro ao carregar mnemonic da carteira:', error);
+      return null;
     }
   }
 

@@ -118,7 +118,6 @@ export const QRCodeScannerScreen: React.FC<QRCodeScannerScreenProps> = ({ naviga
         }}>
           <Text style={styles.backButtonText}>←</Text>
         </TouchableOpacity>
-        <Text style={dynamicStyles.headerTitle}>Escanear QR Code Bitcoin</Text>
         <View style={styles.placeholder} />
       </View>
 
@@ -135,17 +134,10 @@ export const QRCodeScannerScreen: React.FC<QRCodeScannerScreenProps> = ({ naviga
             <View style={[styles.corner, styles.cornerBottomLeft]} />
             <View style={[styles.corner, styles.cornerBottomRight]} />
           </View>
-          <Text style={styles.scanText}>
-            Posicione o QR code Bitcoin dentro do frame
-          </Text>
+          <Text style={styles.scanText}>Escaneie o QR Code</Text>
         </View>
       </View>
 
-      <View style={styles.controlsContainer}>
-        <Text style={styles.instructionText}>
-          Escaneie um QR code com endereço Bitcoin
-        </Text>
-      </View>
     </SafeAreaView>
   );
 };

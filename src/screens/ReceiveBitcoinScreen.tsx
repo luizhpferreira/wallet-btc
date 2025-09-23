@@ -145,7 +145,6 @@ export const ReceiveBitcoinScreen: React.FC<ReceiveBitcoinScreenProps> = ({ navi
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
         </TouchableOpacity>
-        <Text style={dynamicStyles.headerTitle}>Receber Bitcoin</Text>
         <View style={styles.placeholder} />
       </View>
 
@@ -166,15 +165,6 @@ export const ReceiveBitcoinScreen: React.FC<ReceiveBitcoinScreenProps> = ({ navi
           </View>
         </View>
 
-        {/* Address Type Info */}
-        <View style={styles.section}>
-          <View style={styles.addressTypeInfo}>
-            <Text style={styles.addressTypeLabel}>SegWit (bc1...)</Text>
-            <Text style={styles.addressTypeDescription}>
-              Endereço moderno com taxas menores e transações mais rápidas
-            </Text>
-          </View>
-        </View>
 
         {/* Current Address */}
         <View style={styles.section}>
@@ -200,14 +190,6 @@ export const ReceiveBitcoinScreen: React.FC<ReceiveBitcoinScreenProps> = ({ navi
           </TouchableOpacity>
         </View>
 
-        {/* Info */}
-        <View style={styles.infoContainer}>
-          <Text style={styles.infoText}>
-            • Use endereços Bech32 (bc1...) para taxas mais baixas{'\n'}
-            • Endereços Legacy (1...) têm maior compatibilidade{'\n'}
-            • Sempre verifique o endereço antes de receber pagamentos
-          </Text>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );

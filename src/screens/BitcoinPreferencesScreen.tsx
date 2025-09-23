@@ -139,6 +139,7 @@ export const BitcoinPreferencesScreen: React.FC<BitcoinPreferencesScreenProps> =
             </TouchableOpacity>
           </ResponsiveCard>
 
+
           <ResponsiveCard>
             
             <TouchableOpacity

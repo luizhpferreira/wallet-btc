@@ -437,7 +437,6 @@ export const SendBitcoinScreen: React.FC<SendBitcoinScreenProps> = ({ navigation
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
         </TouchableOpacity>
-        <Text style={dynamicStyles.headerTitle}>Enviar Bitcoin</Text>
         <View style={styles.placeholder} />
       </View>
 
@@ -447,19 +446,11 @@ export const SendBitcoinScreen: React.FC<SendBitcoinScreenProps> = ({ navigation
           <Text style={styles.balanceLabel}>Saldo Disponível</Text>
           <Text style={styles.balanceAmount}>{formatAmount(convertAmount(balance.toString(), 'BTC', 'sats'))}</Text>
           
-          {/* Backend Status */}
-          <View style={styles.backendStatusContainer}>
-            <View style={[styles.statusDot, { backgroundColor: backendAvailable ? '#4CAF50' : '#F44336' }]} />
-            <Text style={styles.statusText}>
-              {backendAvailable ? 'Conectado à rede Bitcoin' : 'Modo offline'}
-            </Text>
-          </View>
         </View>
 
         {/* Recipient Address */}
         <View style={styles.section}>
           <View style={styles.addressHeader}>
-            <Text style={styles.sectionTitle}>Endereço do Destinatário</Text>
             <TouchableOpacity
               style={styles.qrButton}
               onPress={() => navigation.navigate('QRCodeScanner', {
@@ -711,7 +702,7 @@ export const SendBitcoinScreen: React.FC<SendBitcoinScreenProps> = ({ navigation
 
         {/* Memo */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Memo (opcional)</Text>
+          <Text style={styles.sectionTitle}>Mensagem</Text>
           <TextInput
             style={styles.textInput}
             placeholder="Descrição da transação"
@@ -759,13 +750,6 @@ export const SendBitcoinScreen: React.FC<SendBitcoinScreenProps> = ({ navigation
           )}
         </TouchableOpacity>
 
-        {/* Warning */}
-        <View style={styles.warningContainer}>
-          <Ionicons name="warning-outline" size={20} color={colors.warning.main} />
-          <Text style={styles.warningText}>
-            Verifique cuidadosamente o endereço antes de enviar. Transações Bitcoin são irreversíveis.
-          </Text>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );

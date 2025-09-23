@@ -748,13 +748,7 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header simplificado */}
-      <View style={dynamicStyles.topHeader}>
-        <View style={styles.headerSpacer} />
-        <View style={styles.headerContent}>
-          <Text style={dynamicStyles.title}>
-            Carteira Bitcoin
-          </Text>
-        </View>
+      <View style={styles.topHeader}>
         <TouchableOpacity
           style={styles.headerButton}
           onPress={handleBitcoinPreferences}
@@ -822,17 +816,12 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
             activeOpacity={0.8}
             disabled={isCreating}
           >
-            <View style={styles.walletCardHeader}>
-              <Text style={styles.createWalletCardName}>
-                Criar Nova Carteira
-              </Text>
-              <Ionicons 
-                name={isCreating ? "hourglass-outline" : "add-circle-outline"} 
-                size={20} 
-                color={colors.primary.main} 
-              />
-            </View>
-            
+            <Ionicons
+              name={isCreating ? "hourglass-outline" : "add-circle-outline"}
+              size={20}
+              color={colors.primary.main}
+              style={styles.createWalletIcon}
+            />
             <View style={styles.walletCardBalance}>
               {isCreating ? (
                 <View style={styles.creatingContainer}>
@@ -1275,6 +1264,7 @@ const styles = StyleSheet.create({
   topHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
@@ -1410,6 +1400,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.primary.main,
     textAlign: 'center',
+  },
+  createWalletIcon: {
+    position: 'absolute',
+    top: spacing.md,
+    right: spacing.md,
   },
   creatingContainer: {
     flexDirection: 'row',

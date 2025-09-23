@@ -97,7 +97,7 @@ export const BitcoinPreferencesScreen: React.FC<BitcoinPreferencesScreenProps> =
         >
           <Text style={styles.backButtonText}>←</Text>
         </TouchableOpacity>
-        <Text style={dynamicStyles.headerTitle}>Preferências Bitcoin</Text>
+        <Text style={dynamicStyles.headerTitle}>Preferências</Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -131,7 +131,7 @@ export const BitcoinPreferencesScreen: React.FC<BitcoinPreferencesScreenProps> =
                 <View style={styles.preferenceText}>
                   <Text style={styles.preferenceTitle}>Fazer Backup</Text>
                   <Text style={styles.preferenceDescription}>
-                    Exportar mnemônico da carteira
+                    Exportar palavras-chave
                   </Text>
                 </View>
               </View>

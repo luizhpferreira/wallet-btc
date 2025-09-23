@@ -168,7 +168,7 @@ export const ReceiveBitcoinScreen: React.FC<ReceiveBitcoinScreenProps> = ({ navi
 
         {/* Current Address */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Endereço Atual</Text>
+          <Text style={styles.sectionTitle}>Endereço</Text>
           <View style={styles.addressContainer}>
             <Text style={styles.addressText}>{getCurrentAddress()}</Text>
             <TouchableOpacity style={styles.copyButton} onPress={copyAddress} disabled={copied}>

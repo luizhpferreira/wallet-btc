@@ -99,10 +99,10 @@ export const QRCodeScannerScreen: React.FC<QRCodeScannerScreenProps> = ({ naviga
 
   const dynamicStyles = StyleSheet.create({
     header: {
-      paddingTop: deviceInfo.isIOS ? 44 : 24,
+      paddingTop: deviceInfo.isIPhone ? 44 : 24,
     },
     headerTitle: {
-      fontSize: deviceInfo.isTablet ? 24 : 20,
+      fontSize: deviceInfo.screenWidth > 768 ? 24 : 20,
     },
   });
 

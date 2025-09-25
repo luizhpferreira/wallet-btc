@@ -247,11 +247,28 @@ export class MultiWalletService {
   // Obter carteira por ID
   async getWalletById(walletId: string): Promise<WalletInfo | null> {
     try {
+      console.log('🔍 [MULTI_WALLET] getWalletById - Buscando carteira:', walletId);
       const wallets = await this.loadWallets();
+      console.log('🔍 [MULTI_WALLET] getWalletById - Carteiras carregadas:', wallets.length);
+      console.log('🔍 [MULTI_WALLET] getWalletById - IDs disponíveis:', wallets.map(w => w.id));
+      
       const wallet = wallets.find(w => w.id === walletId);
+      if (wallet) {
+        console.log('✅ [MULTI_WALLET] getWalletById - Carteira encontrada:', {
+          id: wallet.id,
+          name: wallet.name,
+          isActive: wallet.isActive
+        });
+      } else {
+        console.error('❌ [MULTI_WALLET] getWalletById - Carteira não encontrada:', {
+          walletId: walletId,
+          availableIds: wallets.map(w => w.id)
+        });
+      }
+      
       return wallet || null;
     } catch (error) {
-      console.error('❌ Erro ao obter carteira por ID:', error);
+      console.error('❌ [MULTI_WALLET] getWalletById - Erro ao obter carteira por ID:', error);
       return null;
     }
   }
@@ -260,6 +277,35 @@ export class MultiWalletService {
   generateWalletId(): string {
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
     return id;
+  }
+
+  // Gerar nome único para nova carteira
+  async generateUniqueWalletName(): Promise<string> {
+    try {
+      const existingWallets = await this.loadWallets();
+      const existingNames = existingWallets.map(w => w.name);
+      
+      let counter = 1;
+      let newName = `Carteira ${counter}`;
+      
+      // Encontrar o próximo número disponível
+      while (existingNames.includes(newName)) {
+        counter++;
+        newName = `Carteira ${counter}`;
+      }
+      
+      console.log('🔍 [UNIQUE_NAME] Nome único gerado:', {
+        newName: newName,
+        existingNames: existingNames,
+        totalWallets: existingWallets.length
+      });
+      
+      return newName;
+    } catch (error) {
+      console.error('❌ Erro ao gerar nome único:', error);
+      // Fallback: usar timestamp
+      return `Carteira ${Date.now()}`;
+    }
   }
 }
 

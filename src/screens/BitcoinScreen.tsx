@@ -51,8 +51,18 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   const deviceInfo = useDeviceInfo();
 
   useEffect(() => {
-    checkWallet();
-    loadAllWallets();
+    const initializeApp = async () => {
+      try {
+        console.log('🔍 [APP_INIT] Inicializando aplicação...');
+        await checkWallet();
+        await loadAllWallets();
+        console.log('✅ [APP_INIT] Aplicação inicializada com sucesso');
+      } catch (error) {
+        console.error('❌ [APP_INIT] Erro ao inicializar aplicação:', error);
+      }
+    };
+    
+    initializeApp();
   }, []);
 
   const loadAllWallets = async () => {
@@ -60,15 +70,27 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
       console.log('🔍 [DEBUG] loadAllWallets - Carregando carteiras...');
       const wallets = await multiWalletService.loadWallets();
       console.log('🔍 [DEBUG] loadAllWallets - Carteiras carregadas:', wallets.length);
-      console.log('🔍 [DEBUG] loadAllWallets - Carteiras:', wallets.map(w => ({ 
+      console.log('🔍 [DEBUG] loadAllWallets - Carteiras detalhadas:', wallets.map(w => ({ 
         id: w.id, 
         name: w.name, 
         isActive: w.isActive,
         hasMnemonic: !!w.mnemonic,
-        mnemonicLength: w.mnemonic ? w.mnemonic.split(' ').length : 0
+        mnemonicLength: w.mnemonic ? w.mnemonic.split(' ').length : 0,
+        address: w.address,
+        createdAt: w.createdAt
       })));
+      
       setAllWallets(wallets);
-      console.log('✅ [DEBUG] loadAllWallets - Estado allWallets atualizado');
+      console.log('✅ [DEBUG] loadAllWallets - Estado allWallets atualizado com', wallets.length, 'carteiras');
+      
+      // Verificar se o estado foi realmente atualizado
+      setTimeout(() => {
+        console.log('🔍 [DEBUG] loadAllWallets - Verificação pós-atualização:', {
+          allWalletsLength: allWallets.length,
+          allWallets: allWallets.map(w => ({ id: w.id, name: w.name }))
+        });
+      }, 100);
+      
     } catch (error) {
       console.error('❌ [DEBUG] loadAllWallets - Erro ao carregar carteiras:', error);
     }
@@ -233,7 +255,26 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
         return;
       }
       
-      const transactions = await bitcoinService.instance.getTransactions(walletAddress);
+      console.log('🔍 [BITCOIN_SCREEN] Carregando transações para carteira:', {
+        walletName: currentWallet.name || 'Sem nome',
+        walletAddress: walletAddress,
+        addressType: currentWallet.addresses.bech32 ? 'Bech32' : 
+                    currentWallet.addresses.p2pkh ? 'P2PKH' : 
+                    currentWallet.addresses.p2sh ? 'P2SH' : 'Desconhecido'
+      });
+      
+      const transactions = await bitcoinService.instance.getTransactionsWithIsolation(walletAddress, 'active-wallet');
+      
+      console.log('✅ [BITCOIN_SCREEN] Transações carregadas:', {
+        walletAddress: walletAddress,
+        transactionCount: transactions.length,
+        transactions: transactions.map(tx => ({
+          id: tx.id,
+          type: tx.type,
+          amount: tx.amount,
+          timestamp: new Date(tx.timestamp).toISOString()
+        }))
+      });
       
       setTransactions(transactions);
     } catch (error) {
@@ -310,11 +351,105 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
 
   const handleSelectWallet = async (walletId: string) => {
     try {
-      const walletInfo = allWallets.find(w => w.id === walletId);
-      if (!walletInfo) {
-        Alert.alert('Erro', 'Informações da carteira não encontradas');
-        return;
+      console.log('🔄 [WALLET_SWITCH] Iniciando seleção de carteira:', {
+        walletId: walletId,
+        allWalletsCount: allWallets.length,
+        allWallets: allWallets.map(w => ({ id: w.id, name: w.name }))
+      });
+      
+      // Verificar se temos carteiras carregadas
+      if (allWallets.length === 0) {
+        console.log('⚠️ [WALLET_SWITCH] Nenhuma carteira carregada, recarregando...');
+        await loadAllWallets();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        // Verificar novamente após recarregar
+        if (allWallets.length === 0) {
+          console.error('❌ [WALLET_SWITCH] Ainda não há carteiras após recarregar');
+          Alert.alert('Erro', 'Nenhuma carteira encontrada no sistema');
+          return;
+        }
       }
+      
+      // Recarregar carteiras para garantir que temos os dados mais recentes
+      console.log('🔍 [WALLET_SWITCH] Recarregando carteiras antes de verificar...');
+      await loadAllWallets();
+      
+      // Aguardar mais tempo para o estado ser atualizado
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
+      // Verificar se o estado foi atualizado
+      console.log('🔍 [WALLET_SWITCH] Estado após recarregar:', {
+        allWalletsLength: allWallets.length,
+        allWallets: allWallets.map(w => ({ id: w.id, name: w.name }))
+      });
+      
+      // Buscar carteira novamente após recarregar
+      console.log('🔍 [WALLET_SWITCH] Buscando carteira após recarregar:', {
+        walletId: walletId,
+        allWalletsCount: allWallets.length,
+        allWallets: allWallets.map(w => ({ id: w.id, name: w.name }))
+      });
+      
+      // Tentar encontrar a carteira no estado atual
+      let walletInfo = allWallets.find(w => w.id === walletId);
+      
+      // Se não encontrar no estado, carregar diretamente do serviço
+      if (!walletInfo) {
+        console.log('⚠️ [WALLET_SWITCH] Carteira não encontrada no estado, carregando diretamente do serviço...');
+        walletInfo = await multiWalletService.getWalletById(walletId);
+        
+        if (!walletInfo) {
+          console.error('❌ [WALLET_SWITCH] Carteira não encontrada nem no estado nem no serviço:', {
+            walletId: walletId,
+            allWalletsCount: allWallets.length,
+            availableIds: allWallets.map(w => w.id),
+            allWalletsDetails: allWallets.map(w => ({ 
+              id: w.id, 
+              name: w.name, 
+              isActive: w.isActive,
+              address: w.address
+            }))
+          });
+          // REMOVIDO: Alert.alert('Erro', 'Carteira não encontrada no sistema');
+          return;
+        }
+        
+        console.log('✅ [WALLET_SWITCH] Carteira encontrada diretamente no serviço:', walletInfo);
+      } else {
+        console.log('✅ [WALLET_SWITCH] Carteira encontrada no estado:', walletInfo);
+      }
+      
+      console.log('✅ [WALLET_SWITCH] Carteira encontrada:', {
+        walletId: walletId,
+        walletName: walletInfo.name,
+        walletInfo: walletInfo
+      });
+      
+      // Continuar com a seleção da carteira
+      await proceedWithWalletSelection(walletId, walletInfo);
+      
+    } catch (error) {
+      console.error('❌ [WALLET_SWITCH] Erro ao selecionar carteira:', error);
+      Alert.alert('Erro', 'Não foi possível ativar a carteira selecionada.');
+    }
+  };
+
+  const proceedWithWalletSelection = async (walletId: string, walletInfo: any) => {
+    try {
+      console.log('🔍 [WALLET_SWITCH] Prosseguindo com seleção da carteira:', {
+        walletId: walletId,
+        walletName: walletInfo.name
+      });
+      
+      // Limpar completamente o estado anterior
+      setTransactions([]);
+      setBalance(0);
+      setWallet(null);
+      setLoadingTransactions(true);
+      
+      // Limpar estado interno do bitcoinService para garantir isolamento
+      bitcoinService.instance.clearInternalState();
       
       // Definir como carteira ativa
       await multiWalletService.setActiveWallet(walletId);
@@ -323,13 +458,22 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
       await checkWallet();
       await loadAllWallets();
 
-      // Navegar para a tela de detalhes da carteira
+      // Aguardar um pouco para garantir que os dados estejam prontos
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Navegar para a tela de detalhes da carteira com informações completas
+      console.log('🔍 [WALLET_SWITCH] Navegando para WalletDetail com:', {
+        walletId: walletId,
+        walletInfo: walletInfo,
+        walletInfoKeys: Object.keys(walletInfo || {})
+      });
+      
       navigation.navigate('WalletDetail', {
         walletId: walletId,
         walletInfo: walletInfo
       });
     } catch (error) {
-      console.error('Erro ao selecionar carteira:', error);
+      console.error('❌ [WALLET_SWITCH] Erro ao prosseguir com seleção:', error);
       Alert.alert('Erro', 'Não foi possível ativar a carteira selecionada.');
     }
   };
@@ -382,16 +526,20 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   const handleConfirmMnemonic = async () => {
     try {
       if (!newWallet) {
-        Alert.alert('Erro', 'Carteira não encontrada');
+        // REMOVIDO: Alert.alert('Erro', 'Carteira não encontrada');
         return;
       }
 
       console.log('🔍 [DEBUG] handleConfirmMnemonic - Iniciando salvamento da nova carteira...');
 
+      // Gerar nome único para a nova carteira
+      const uniqueName = await multiWalletService.generateUniqueWalletName();
+      console.log('🔍 [DEBUG] handleConfirmMnemonic - Nome único gerado:', uniqueName);
+      
       // Salvar nova carteira no sistema de múltiplas carteiras
       const walletInfo = {
         id: multiWalletService.generateWalletId(),
-        name: `Carteira ${allWallets.length + 1}`,
+        name: uniqueName,
         address: newWallet.addresses?.bech32 || newWallet.addresses?.p2pkh || 'N/A',
         balance: 0,
         isActive: true,
@@ -639,11 +787,11 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
                 <Text style={styles.modalSubtitle}>Anote suas palavras-chave</Text>
               </View>
               
-              {!newWallet && (
+              {/* REMOVIDO: {!newWallet && (
                 <View style={styles.errorContainer}>
                   <Text style={styles.errorText}>Erro: Carteira não encontrada</Text>
                 </View>
-              )}
+              )} */}
 
               <ScrollView style={styles.modalContent}>
                 {/* Aviso de Segurança */}
@@ -724,21 +872,21 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   }
 
   // Se há carteira, mostrar a interface da carteira
-  if (!wallet) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>Carteira não encontrada</Text>
-          <TouchableOpacity
-            style={styles.errorButton}
-            onPress={() => navigation.navigate('Bitcoin')}
-          >
-            <Text style={styles.errorButtonText}>Voltar</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  // REMOVIDO: if (!wallet) {
+  //   return (
+  //     <SafeAreaView style={styles.container}>
+  //       <View style={styles.errorContainer}>
+  //         <Text style={styles.errorText}>Carteira não encontrada</Text>
+  //         <TouchableOpacity
+  //           style={styles.errorButton}
+  //           onPress={() => navigation.navigate('Bitcoin')}
+  //         >
+  //           <Text style={styles.errorButtonText}>Voltar</Text>
+  //         </TouchableOpacity>
+  //       </View>
+  //     </SafeAreaView>
+  //   );
+  // }
 
   // Estilos dinâmicos baseados no dispositivo
   const dynamicStyles = StyleSheet.create({
@@ -1003,11 +1151,11 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
               <Text style={styles.modalSubtitle}>Anote suas palavras-chave</Text>
             </View>
             
-            {!newWallet && (
+            {/* REMOVIDO: {!newWallet && (
               <View style={styles.errorContainer}>
                 <Text style={styles.errorText}>Erro: Carteira não encontrada</Text>
               </View>
-            )}
+            )} */}
 
             <ScrollView style={styles.modalContent}>
               {/* Aviso de Segurança */}

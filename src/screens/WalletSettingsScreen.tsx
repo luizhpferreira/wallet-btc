@@ -26,11 +26,8 @@ interface WalletSettingsScreenProps {
 
 export const WalletSettingsScreen: React.FC<WalletSettingsScreenProps> = ({ navigation, route }) => {
   const [walletInfo, setWalletInfo] = useState<WalletInfo | null>(null);
-  const [walletDetails, setWalletDetails] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [balance, setBalance] = useState(0);
-  const [backendAvailable, setBackendAvailable] = useState(false);
   const [showBackupModal, setShowBackupModal] = useState(false);
   const [mnemonicWords, setMnemonicWords] = useState<string[]>([]);
   const deviceInfo = useDeviceInfo();
@@ -49,33 +46,6 @@ export const WalletSettingsScreen: React.FC<WalletSettingsScreenProps> = ({ navi
         const loadedWallet = await multiWalletService.getWalletById(walletId);
         if (loadedWallet) {
           setWalletInfo(loadedWallet);
-          
-          // Carregar detalhes da carteira (endereços, saldo, etc.)
-          try {
-            const mnemonic = await multiWalletService.loadWalletMnemonic(walletId);
-            if (mnemonic) {
-              const restoredWallet = await bitcoinService.instance.restoreWallet(mnemonic);
-              if (restoredWallet) {
-                setWalletDetails(restoredWallet);
-                
-                // Carregar saldo se backend estiver disponível
-                const isAvailable = await bitcoinService.instance.isBackendAvailable();
-                setBackendAvailable(isAvailable);
-                
-                if (isAvailable) {
-                  const walletAddress = restoredWallet.addresses.bech32 || restoredWallet.addresses.p2pkh || restoredWallet.addresses.p2sh;
-                  if (walletAddress) {
-                    const addressBalance = await bitcoinService.instance.getAddressBalance(walletAddress);
-                    const balanceInBTC = addressBalance.balance / 100000000;
-                    setBalance(balanceInBTC);
-                  }
-                }
-              }
-            }
-          } catch (error) {
-            console.error('Erro ao carregar detalhes da carteira:', error);
-            // Não mostrar erro aqui, apenas continuar sem os detalhes
-          }
         } else {
           Alert.alert('Erro', 'Carteira não encontrada.');
           navigation.goBack();
@@ -181,8 +151,7 @@ export const WalletSettingsScreen: React.FC<WalletSettingsScreenProps> = ({ navi
                   await bitcoinService.instance.deleteWallet();
                 }
               }
-              Alert.alert('Sucesso', 'Carteira deletada com sucesso');
-              // Navegar diretamente para BitcoinScreen
+              // Navegar diretamente para BitcoinScreen sem mostrar tela de sucesso
               navigation.navigate('Bitcoin');
             } catch (error) {
               console.error('Erro ao deletar carteira:', error);
@@ -223,21 +192,6 @@ export const WalletSettingsScreen: React.FC<WalletSettingsScreenProps> = ({ navi
     );
   }
 
-  const formatAddress = (address: string) => {
-    if (address.length > 20) {
-      return `${address.slice(0, 10)}...${address.slice(-10)}`;
-    }
-    return address;
-  };
-
-  const handleCopy = async (text: string) => {
-    try {
-      await Clipboard.setStringAsync(text);
-      Alert.alert('Copiado', 'Endereço copiado para a área de transferência');
-    } catch (e) {
-      Alert.alert('Erro', 'Não foi possível copiar o endereço');
-    }
-  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -250,58 +204,6 @@ export const WalletSettingsScreen: React.FC<WalletSettingsScreenProps> = ({ navi
       </View>
 
       <ScrollView style={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Informações da Carteira</Text>
-          <View style={styles.infoItem}>
-            <Text style={styles.infoLabel}>Nome:</Text>
-            <Text style={styles.infoValue}>{walletInfo.name}</Text>
-          </View>
-          <View style={styles.infoItem}>
-            <Text style={styles.infoLabel}>Status:</Text>
-            <Text style={styles.infoValue}>{walletInfo.isActive ? 'Ativa' : 'Inativa'}</Text>
-          </View>
-          <View style={styles.infoItem}>
-            <Text style={styles.infoLabel}>Criada em:</Text>
-            <Text style={styles.infoValue}>{new Date(walletInfo.createdAt).toLocaleDateString()}</Text>
-          </View>
-          {walletDetails && (
-            <>
-              <View style={styles.infoItem}>
-                <Text style={styles.infoLabel}>Endereço Bech32:</Text>
-                <TouchableOpacity onPress={() => handleCopy(walletDetails.addresses.bech32)}>
-                  <Text style={[styles.infoValue, styles.copyableText]}>
-                    {formatAddress(walletDetails.addresses.bech32)}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-              <View style={styles.infoItem}>
-                <Text style={styles.infoLabel}>Endereço P2PKH:</Text>
-                <TouchableOpacity onPress={() => handleCopy(walletDetails.addresses.p2pkh)}>
-                  <Text style={[styles.infoValue, styles.copyableText]}>
-                    {formatAddress(walletDetails.addresses.p2pkh)}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-              <View style={styles.infoItem}>
-                <Text style={styles.infoLabel}>Endereço P2SH:</Text>
-                <TouchableOpacity onPress={() => handleCopy(walletDetails.addresses.p2sh)}>
-                  <Text style={[styles.infoValue, styles.copyableText]}>
-                    {formatAddress(walletDetails.addresses.p2sh)}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-              {backendAvailable && (
-                <View style={styles.infoItem}>
-                  <Text style={styles.infoLabel}>Saldo:</Text>
-                  <Text style={styles.infoValue}>
-                    {balance > 0 ? `${balance.toFixed(8)} BTC` : '0 BTC'}
-                  </Text>
-                </View>
-              )}
-            </>
-          )}
-        </View>
-
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Ações da Carteira</Text>
           <TouchableOpacity style={styles.actionItem} onPress={handleBackupWallet}>
@@ -427,22 +329,6 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
     marginBottom: spacing.md,
   },
-  infoItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
-  },
-  infoLabel: {
-    fontSize: 14,
-    color: colors.text.secondary,
-  },
-  infoValue: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: colors.text.primary,
-  },
   actionItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -495,10 +381,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: colors.text.onPrimary,
-  },
-  copyableText: {
-    color: colors.primary.main,
-    textDecorationLine: 'underline',
   },
   modalOverlay: {
     flex: 1,

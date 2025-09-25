@@ -1813,6 +1813,48 @@ export class BitcoinService {
     console.log('✅ Limpeza completa realizada');
   }
 
+  // Limpa estado interno para garantir isolamento entre carteiras
+  clearInternalState(): void {
+    console.log('🧹 [ISOLATION] Limpando estado interno para isolamento de carteira...');
+    this.mnemonic = null;
+    this.seed = null;
+    this.root = null;
+    console.log('✅ [ISOLATION] Estado interno limpo');
+  }
+
+  // Carrega transações com isolamento garantido
+  async getTransactionsWithIsolation(address: string, walletId?: string): Promise<any[]> {
+    try {
+      console.log('🔍 [ISOLATION] Carregando transações com isolamento:', {
+        address: address,
+        walletId: walletId || 'N/A'
+      });
+      
+      // Garantir que não há cache compartilhado
+      this.clearInternalState();
+      
+      const response = await bitcoinApiService.getTransactions(address);
+      console.log('✅ [ISOLATION] Transações obtidas com isolamento:', response.transactions.length);
+      
+      // Converter para formato da UI
+      return response.transactions.map(tx => {
+        return {
+          id: tx.txid,
+          type: tx.value > 0 ? 'received' : 'sent',
+          amount: Math.abs(tx.value),
+          address: address,
+          timestamp: new Date(tx.time).getTime(),
+          confirmations: tx.confirmations,
+          fee: tx.fee || 0,
+          walletId: walletId // Adicionar ID da carteira para debug
+        };
+      });
+    } catch (error) {
+      console.error('❌ [ISOLATION] Erro ao carregar transações com isolamento:', error);
+      throw error;
+    }
+  }
+
   // Gera uma nova carteira completa
   async generateWallet(): Promise<BitcoinWallet> {
     try {

@@ -11,6 +11,8 @@ import { BitcoinPreferencesScreen } from '../screens/BitcoinPreferencesScreen';
 import { BackupWalletScreen } from '../screens/BackupWalletScreen';
 import { WalletManagerScreen } from '../screens/WalletManagerScreen';
 import { QRCodeScannerScreen } from '../screens/QRCodeScannerScreen';
+import { WalletDetailScreen } from '../screens/WalletDetailScreen';
+import { WalletSettingsScreen } from '../screens/WalletSettingsScreen';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 
 const Stack = createStackNavigator();
@@ -40,6 +42,8 @@ export const AppNavigator = () => {
         <Stack.Screen name="BackupWallet" component={BackupWalletScreen} />
         <Stack.Screen name="WalletManager" component={WalletManagerScreen} />
         <Stack.Screen name="QRCodeScanner" component={QRCodeScannerScreen} />
+        <Stack.Screen name="WalletDetail" component={WalletDetailScreen} />
+        <Stack.Screen name="WalletSettings" component={WalletSettingsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

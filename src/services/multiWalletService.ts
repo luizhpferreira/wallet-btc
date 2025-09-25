@@ -244,6 +244,18 @@ export class MultiWalletService {
     }
   }
 
+  // Obter carteira por ID
+  async getWalletById(walletId: string): Promise<WalletInfo | null> {
+    try {
+      const wallets = await this.loadWallets();
+      const wallet = wallets.find(w => w.id === walletId);
+      return wallet || null;
+    } catch (error) {
+      console.error('❌ Erro ao obter carteira por ID:', error);
+      return null;
+    }
+  }
+
   // Gerar ID único para nova carteira
   generateWalletId(): string {
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);

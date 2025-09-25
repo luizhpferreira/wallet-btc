@@ -1,16 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ScrollView,
   SafeAreaView,
 } from 'react-native';
 import { colors, spacing } from '../theme';
-import { bitcoinService } from '../services/bitcoinService';
-import { multiWalletService } from '../services/multiWalletService';
 import { ResponsiveContainer, ResponsiveCard } from '../components';
 import { useDeviceInfo } from '../hooks/useDeviceInfo';
 
@@ -19,62 +16,7 @@ interface BitcoinPreferencesScreenProps {
 }
 
 export const BitcoinPreferencesScreen: React.FC<BitcoinPreferencesScreenProps> = ({ navigation }) => {
-  const [loading, setLoading] = useState(false);
   const deviceInfo = useDeviceInfo();
-
-  const handleDeleteWallet = async () => {
-    try {
-      // Obter carteira ativa
-      const activeWallet = await multiWalletService.getActiveWallet();
-      if (!activeWallet) {
-        Alert.alert('Erro', 'Nenhuma carteira ativa encontrada.');
-        return;
-      }
-
-      Alert.alert(
-        'Deletar Carteira',
-        'Certifique-se de ter anotado suas palavras-chave',
-        [
-          {
-            text: 'Cancelar',
-            style: 'cancel',
-          },
-          {
-            text: 'Deletar',
-            style: 'destructive',
-            onPress: async () => {
-              try {
-                setLoading(true);
-                
-                // Remover carteira do sistema de múltiplas carteiras
-                await multiWalletService.removeWallet(activeWallet.id);
-                
-                // Se não há mais carteiras, limpar o serviço Bitcoin
-                const remainingWallets = await multiWalletService.loadWallets();
-                if (remainingWallets.length === 0) {
-                  await bitcoinService.instance.deleteWallet();
-                }
-                
-                navigation.navigate('Bitcoin');
-              } catch (error) {
-                console.error('Erro ao deletar carteira:', error);
-                Alert.alert('Erro', 'Falha ao deletar carteira');
-              } finally {
-                setLoading(false);
-              }
-            },
-          },
-        ]
-      );
-    } catch (error) {
-      console.error('Erro ao obter carteira ativa:', error);
-      Alert.alert('Erro', 'Não foi possível acessar as informações da carteira.');
-    }
-  };
-
-  const handleBackupWallet = () => {
-    navigation.navigate('BackupWallet');
-  };
 
   // Estilos dinâmicos baseados no dispositivo
   const dynamicStyles = StyleSheet.create({
@@ -118,41 +60,6 @@ export const BitcoinPreferencesScreen: React.FC<BitcoinPreferencesScreenProps> =
             </View>
           </ResponsiveCard>
 
-          {/* Ações da Carteira */}
-          <ResponsiveCard>
-            <Text style={styles.cardTitle}>Ações</Text>
-            
-            <TouchableOpacity
-              style={styles.preferenceItem}
-              onPress={handleBackupWallet}
-              activeOpacity={0.7}
-            >
-              <View style={styles.preferenceContent}>
-                <View style={styles.preferenceText}>
-                  <Text style={styles.preferenceTitle}>Fazer Backup</Text>
-                  <Text style={styles.preferenceDescription}>
-                    Exportar palavras-chave
-                  </Text>
-                </View>
-              </View>
-              <Text style={styles.arrowText}>›</Text>
-            </TouchableOpacity>
-          </ResponsiveCard>
-
-
-          <ResponsiveCard>
-            
-            <TouchableOpacity
-              style={styles.deleteButton}
-              onPress={handleDeleteWallet}
-              activeOpacity={0.7}
-              disabled={loading}
-            >
-              <Text style={styles.deleteButtonText}>
-                {loading ? 'Deletando...' : 'Deletar Carteira'}
-              </Text>
-            </TouchableOpacity>
-          </ResponsiveCard>
         </ScrollView>
       </ResponsiveContainer>
     </SafeAreaView>
@@ -208,63 +115,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text.primary,
     marginBottom: spacing.md,
-  },
-  preferenceItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
-  },
-  preferenceContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  preferenceIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-  iconText: {
-    fontSize: 18,
-  },
-  preferenceText: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  preferenceTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text.primary,
-    marginBottom: 2,
-  },
-  preferenceDescription: {
-    fontSize: 14,
-    color: colors.text.secondary,
-  },
-  deleteButton: {
-    backgroundColor: '#e74c3c',
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.xl,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text.onPrimary,
-  },
-  arrowText: {
-    fontSize: 20,
-    color: colors.text.secondary,
-    fontWeight: '300',
   },
   infoItem: {
     flexDirection: 'row',

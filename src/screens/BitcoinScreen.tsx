@@ -310,12 +310,24 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
 
   const handleSelectWallet = async (walletId: string) => {
     try {
+      const walletInfo = allWallets.find(w => w.id === walletId);
+      if (!walletInfo) {
+        Alert.alert('Erro', 'Informações da carteira não encontradas');
+        return;
+      }
+      
       // Definir como carteira ativa
       await multiWalletService.setActiveWallet(walletId);
       
       // Recarregar carteira ativa
       await checkWallet();
       await loadAllWallets();
+
+      // Navegar para a tela de detalhes da carteira
+      navigation.navigate('WalletDetail', {
+        walletId: walletId,
+        walletInfo: walletInfo
+      });
     } catch (error) {
       console.error('Erro ao selecionar carteira:', error);
       Alert.alert('Erro', 'Não foi possível ativar a carteira selecionada.');
@@ -900,24 +912,6 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
 
       </ScrollView>
 
-      {/* Botões de ação fixos - só aparecem quando há carteira ativa */}
-      {wallet && (
-        <View style={styles.bottomActionButtons}>
-          <TouchableOpacity style={styles.actionButton} onPress={handleReceive}>
-            <View style={[styles.actionIcon, { backgroundColor: '#51cf66' }]}>
-              <Text style={styles.actionIconText}>←</Text>
-            </View>
-            <Text style={styles.actionText}>Receber</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionButton} onPress={handleSend}>
-            <View style={[styles.actionIcon, { backgroundColor: '#ff6b6b' }]}>
-              <Text style={styles.actionIconText}>→</Text>
-            </View>
-            <Text style={styles.actionText}>Enviar</Text>
-          </TouchableOpacity>
-        </View>
-      )}
 
       {/* Modal de detalhes da transação */}
       <Modal
@@ -1520,46 +1514,6 @@ const styles = StyleSheet.create({
   balanceSubtext: {
     fontSize: 14,
     color: colors.text.secondary,
-    textAlign: 'center',
-  },
-  bottomActionButtons: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
-    paddingBottom: spacing.xl,
-    backgroundColor: 'transparent',
-  },
-  actionButton: {
-    alignItems: 'center',
-    padding: spacing.sm,
-    minWidth: 80,
-  },
-  actionIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  actionIconText: {
-    fontSize: 24,
-    color: colors.text.onPrimary,
-    fontWeight: '600',
-  },
-  actionText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: colors.text.primary,
     textAlign: 'center',
   },
   historyContainer: {

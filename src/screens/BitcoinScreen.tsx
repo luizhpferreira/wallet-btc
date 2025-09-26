@@ -81,16 +81,49 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
         createdAt: w.createdAt
       })));
       
-      setAllWallets(wallets);
-      console.log('✅ [DEBUG] loadAllWallets - Estado allWallets atualizado com', wallets.length, 'carteiras');
+      // Carregar saldo individual para cada carteira
+      const walletsWithBalance = await Promise.all(
+        wallets.map(async (walletItem) => {
+          try {
+            // Limpar cache para esta carteira específica
+            bitcoinService.instance.clearBalanceCache();
+            
+            // Restaurar carteira temporariamente para obter endereços
+            const tempWallet = await bitcoinService.instance.restoreWallet(walletItem.mnemonic, walletItem.id);
+            if (tempWallet) {
+              const walletAddress = tempWallet.addresses.bech32 || tempWallet.addresses.p2pkh || tempWallet.addresses.p2sh;
+              if (walletAddress) {
+                console.log('🔍 [DEBUG] loadAllWallets - Carregando saldo para carteira:', walletItem.name, 'endereço:', walletAddress);
+                const balanceData = await bitcoinService.instance.getAddressBalance(walletAddress);
+                const balanceInBTC = balanceData.balance / 100000000;
+                console.log('💰 [DEBUG] loadAllWallets - Saldo carregado para', walletItem.name, ':', balanceInBTC, 'BTC');
+                
+                return {
+                  ...walletItem,
+                  balance: balanceInBTC,
+                  balanceSats: balanceData.balance
+                };
+              }
+            }
+            
+            return {
+              ...walletItem,
+              balance: 0,
+              balanceSats: 0
+            };
+          } catch (error) {
+            console.error('❌ [DEBUG] loadAllWallets - Erro ao carregar saldo para', walletItem.name, ':', error);
+            return {
+              ...walletItem,
+              balance: 0,
+              balanceSats: 0
+            };
+          }
+        })
+      );
       
-      // Verificar se o estado foi realmente atualizado
-      setTimeout(() => {
-        console.log('🔍 [DEBUG] loadAllWallets - Verificação pós-atualização:', {
-          allWalletsLength: allWallets.length,
-          allWallets: allWallets.map(w => ({ id: w.id, name: w.name }))
-        });
-      }, 100);
+      setAllWallets(walletsWithBalance);
+      console.log('✅ [DEBUG] loadAllWallets - Estado allWallets atualizado com', walletsWithBalance.length, 'carteiras');
       
     } catch (error) {
       console.error('❌ [DEBUG] loadAllWallets - Erro ao carregar carteiras:', error);
@@ -978,14 +1011,20 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
               
               <View style={styles.walletCardBalance}>
                 <Text style={styles.walletBalanceAmount}>
-                  {formatBalance()}
+                  {walletItem.balanceSats ? 
+                    (balanceUnit === 'sats' ? 
+                      walletItem.balanceSats.toLocaleString('pt-BR') : 
+                      walletItem.balance.toFixed(8)
+                    ) : 
+                    '0'
+                  }
                 </Text>
                 <Text style={styles.walletBalanceUnit}>
                   {balanceUnit === 'sats' ? 'sats' : 'BTC'}
                 </Text>
               </View>
 
-              {balance === 0 && (
+              {(!walletItem.balanceSats || walletItem.balanceSats === 0) && (
                 <Text style={styles.walletEmptyText}>
                   Carteira vazia
                 </Text>

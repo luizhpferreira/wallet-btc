@@ -2,7 +2,7 @@
   "expo": {
     "name": "Charge Wallet",
     "slug": "charge-wallet",
-    "version": "1.0.8",
+    "version": "1.0.11",
     "icon": "./assets/1024x1024-Wallpapers-020-1.jpg",
     "newArchEnabled": true,
     "ios": {

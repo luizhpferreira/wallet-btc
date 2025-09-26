@@ -59,6 +59,10 @@ export const WalletHomeScreen: React.FC<WalletHomeScreenProps> = ({ navigation, 
         // Priorizar Bech32, depois Legacy, depois P2SH
         const walletAddress = wallet.addresses.bech32 || wallet.addresses.p2pkh || wallet.addresses.p2sh;
         console.log('🔍 Carregando saldo para endereço:', walletAddress);
+        
+        // Limpar cache apenas para este endereço específico para forçar atualização
+        bitcoinService.instance.clearBalanceCache(walletAddress);
+        
         // Carregar saldo real do backend (usar Bech32 por padrão)
         const addressBalance = await bitcoinService.instance.getAddressBalance(walletAddress);
         console.log('✅ Resposta do saldo:', addressBalance);
@@ -163,22 +167,33 @@ export const WalletHomeScreen: React.FC<WalletHomeScreenProps> = ({ navigation, 
   useEffect(() => {
     const fetchTxDetails = async () => {
       if (!selectedTx) {
+        console.log('🔍 [TX DETAILS] Nenhuma transação selecionada');
         setTxDetails(null);
         return;
       }
       try {
+        console.log('🔍 [TX DETAILS] Carregando detalhes para TXID:', selectedTx.txid);
         setLoadingTxDetails(true);
         const resp = await fetch(`https://mempool.space/api/tx/${selectedTx.txid}`);
         if (!resp.ok) throw new Error('Falha ao carregar detalhes da transação');
         const data = await resp.json();
 
+        console.log('🔍 [TX DETAILS] Dados recebidos da API:', {
+          vin: data.vin?.length,
+          vout: data.vout?.length,
+          txType: selectedTx.type
+        });
+
         const firstInput = data.vin?.[0];
         const firstOutput = data.vout?.[0];
 
         const walletAddress = wallet?.addresses?.bech32 || wallet?.addresses?.p2pkh || wallet?.addresses?.p2sh;
+        console.log('🔍 [TX DETAILS] Endereço da carteira:', walletAddress);
 
         let fromAddress: string | undefined = firstInput?.prevout?.scriptpubkey_address;
         let toAddress: string | undefined = firstOutput?.scriptpubkey_address;
+
+        console.log('🔍 [TX DETAILS] Endereços iniciais:', { fromAddress, toAddress });
 
         // Melhor tentativa para identificar destino quando foi "sent": pegar o primeiro vout que não é da carteira
         if (selectedTx.type === 'sent' && Array.isArray(data.vout)) {
@@ -192,8 +207,10 @@ export const WalletHomeScreen: React.FC<WalletHomeScreenProps> = ({ navigation, 
           toAddress = walletAddress;
         }
 
+        console.log('🔍 [TX DETAILS] Endereços finais:', { fromAddress, toAddress });
         setTxDetails({ fromAddress, toAddress });
       } catch (e) {
+        console.error('❌ [TX DETAILS] Erro ao carregar detalhes:', e);
         setTxDetails(null);
       } finally {
         setLoadingTxDetails(false);
@@ -237,12 +254,31 @@ export const WalletHomeScreen: React.FC<WalletHomeScreenProps> = ({ navigation, 
   };
 
   const formatTransactionTime = (timestamp: number) => {
+    // Verificar se o timestamp é válido
+    if (!timestamp || timestamp <= 0 || isNaN(timestamp)) {
+      return 'Pendente';
+    }
+    
     const now = Date.now();
     const diff = now - timestamp;
-    const hours = Math.floor(diff / 3600000);
+    
+    // Se o timestamp é futuro (mais de 1 hora no futuro), mostrar como pendente
+    if (diff < -3600000) { // Mais de 1 hora no futuro
+      return 'Pendente';
+    }
+    
+    // Se o timestamp é muito antigo (mais de 10 anos), mostrar como pendente
+    if (diff > 10 * 365 * 24 * 3600000) {
+      return 'Pendente';
+    }
+    
+    const days = Math.floor(diff / (24 * 3600000));
+    const hours = Math.floor((diff % (24 * 3600000)) / 3600000);
     const minutes = Math.floor((diff % 3600000) / 60000);
     
-    if (hours > 0) {
+    if (days > 0) {
+      return `${days} dia${days > 1 ? 's' : ''} atrás`;
+    } else if (hours > 0) {
       return `${hours}h atrás`;
     } else if (minutes > 0) {
       return `${minutes}min atrás`;
@@ -433,25 +469,35 @@ export const WalletHomeScreen: React.FC<WalletHomeScreenProps> = ({ navigation, 
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>De</Text>
                   <View style={styles.detailValueContainer}>
-                    <Text style={styles.detailValue} numberOfLines={1}>
+                    <Text style={styles.detailValueFull}>
                       {txDetails?.fromAddress || 'Desconhecido'}
                     </Text>
+                    {txDetails?.fromAddress ? (
+                      <TouchableOpacity onPress={() => handleCopy(txDetails.fromAddress!)} style={styles.copyBtn}>
+                        <Text style={styles.copyBtnText}>Copiar</Text>
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
                 </View>
 
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>Para</Text>
                   <View style={styles.detailValueContainer}>
-                    <Text style={styles.detailValue} numberOfLines={1}>
+                    <Text style={styles.detailValueFull}>
                       {txDetails?.toAddress || 'Desconhecido'}
                     </Text>
+                    {txDetails?.toAddress ? (
+                      <TouchableOpacity onPress={() => handleCopy(txDetails.toAddress!)} style={styles.copyBtn}>
+                        <Text style={styles.copyBtnText}>Copiar</Text>
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
                 </View>
 
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>TXID</Text>
                   <View style={styles.detailValueContainer}>
-                    <Text style={styles.detailValue} numberOfLines={1}>
+                    <Text style={styles.detailValueFull}>
                       {selectedTx?.txid}
                     </Text>
                     {selectedTx?.txid ? (
@@ -754,18 +800,32 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
   },
   detailValueContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
     gap: spacing.sm,
   },
   detailValue: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 12,
     color: colors.text.primary,
     backgroundColor: colors.background.primary,
     padding: spacing.sm,
     borderRadius: 8,
+    marginBottom: spacing.xs,
+    lineHeight: 18,
+    minHeight: 40,
+    textAlignVertical: 'top',
+  },
+  detailValueFull: {
+    flex: 1,
+    fontSize: 12,
+    color: colors.text.primary,
+    backgroundColor: colors.background.primary,
+    padding: spacing.sm,
+    borderRadius: 8,
+    marginBottom: spacing.xs,
+    lineHeight: 18,
+    minHeight: 40,
+    textAlignVertical: 'top',
   },
   copyBtn: {
     paddingHorizontal: spacing.md,
@@ -774,6 +834,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border.light,
+    alignSelf: 'flex-start',
+    marginBottom: spacing.sm,
   },
   copyBtnText: {
     fontSize: 12,

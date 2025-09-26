@@ -72,6 +72,13 @@ export class BitcoinService {
   mnemonic: string | null = null;
   seed: Uint8Array | null = null;
   root: HDKey | null = null;
+  
+  // Cache de saldos por endereço para evitar consultas desnecessárias
+  private balanceCache: Map<string, { balance: number; timestamp: number }> = new Map();
+  private readonly CACHE_DURATION = 30000; // 30 segundos
+  
+  // ID da carteira atualmente carregada para isolamento
+  private currentWalletId: string | null = null;
 
   // cria uma nova mnemonic de 12 palavras
   createMnemonic(): string {
@@ -1783,6 +1790,37 @@ export class BitcoinService {
     }
   }
 
+  // Limpa o estado interno do serviço
+  clearInternalState(): void {
+    console.log('🧹 [DEBUG] clearInternalState - Limpando estado interno');
+    this.mnemonic = null;
+    this.seed = null;
+    this.root = null;
+    this.balanceCache.clear();
+    this.currentWalletId = null;
+  }
+
+  // Força limpeza completa do estado e cache
+  forceClearAll(): void {
+    console.log('🧹 [DEBUG] forceClearAll - Limpeza forçada completa');
+    this.clearInternalState();
+    // Limpar também o AsyncStorage da carteira atual
+    this.deleteWallet().catch(() => {
+      // Ignorar erro se não há carteira salva
+    });
+  }
+
+  // Limpa cache de saldo para um endereço específico
+  clearBalanceCache(address?: string): void {
+    if (address) {
+      this.balanceCache.delete(address);
+      console.log('🧹 [DEBUG] clearBalanceCache - Cache limpo para endereço:', address);
+    } else {
+      this.balanceCache.clear();
+      console.log('🧹 [DEBUG] clearBalanceCache - Cache limpo para todos os endereços');
+    }
+  }
+
   // Deleta a carteira salva
   async deleteWallet(): Promise<void> {
     await AsyncStorage.removeItem(this.STORAGE_KEY);
@@ -1813,14 +1851,6 @@ export class BitcoinService {
     console.log('✅ Limpeza completa realizada');
   }
 
-  // Limpa estado interno para garantir isolamento entre carteiras
-  clearInternalState(): void {
-    console.log('🧹 [ISOLATION] Limpando estado interno para isolamento de carteira...');
-    this.mnemonic = null;
-    this.seed = null;
-    this.root = null;
-    console.log('✅ [ISOLATION] Estado interno limpo');
-  }
 
   // Carrega transações com isolamento garantido
   async getTransactionsWithIsolation(address: string, walletId?: string): Promise<any[]> {
@@ -1838,13 +1868,50 @@ export class BitcoinService {
       
       // Converter para formato da UI
       return response.transactions.map(tx => {
+        // Converter timestamp corretamente
+        let timestamp: number;
+        try {
+          // Se time é string, converter para Date
+          if (typeof tx.time === 'string') {
+            timestamp = new Date(tx.time).getTime();
+          } else if (typeof tx.time === 'number') {
+            // Se time é número, pode ser timestamp em segundos ou milissegundos
+            timestamp = tx.time > 1000000000000 ? tx.time : tx.time * 1000;
+          } else {
+            // Fallback para timestamp atual
+            timestamp = Date.now();
+          }
+          
+          // Verificar se o timestamp é válido
+          if (isNaN(timestamp) || timestamp <= 0) {
+            console.warn('⚠️ [TIMESTAMP] Timestamp inválido para transação:', tx.txid, 'time:', tx.time);
+            timestamp = Date.now(); // Usar timestamp atual como fallback
+          }
+        } catch (error) {
+          console.warn('⚠️ [TIMESTAMP] Erro ao converter timestamp:', tx.time, error);
+          timestamp = Date.now();
+        }
+        
+        // Garantir que o txid seja uma string válida
+        const validTxid = tx.txid && typeof tx.txid === 'string' ? tx.txid : 'unknown';
+        
+        console.log('🔍 [TX STRUCTURE ISOLATION] Estruturando transação:', {
+          originalTxid: tx.txid,
+          validTxid: validTxid,
+          type: tx.value > 0 ? 'received' : 'sent',
+          amount: Math.abs(tx.value),
+          confirmations: tx.confirmations,
+          walletId: walletId
+        });
+        
         return {
-          id: tx.txid,
+          id: validTxid,
           type: tx.value > 0 ? 'received' : 'sent',
           amount: Math.abs(tx.value),
           address: address,
-          timestamp: new Date(tx.time).getTime(),
+          timestamp: timestamp,
           confirmations: tx.confirmations,
+          txid: validTxid,
           fee: tx.fee || 0,
           walletId: walletId // Adicionar ID da carteira para debug
         };
@@ -1896,9 +1963,15 @@ export class BitcoinService {
   }
 
   // Restaura carteira a partir de mnemonic
-  async restoreWallet(mnemonic: string): Promise<BitcoinWallet> {
+  async restoreWallet(mnemonic: string, walletId?: string): Promise<BitcoinWallet> {
     try {
-      console.log('🔍 [DEBUG] Restaurando carteira com mnemonic...');
+      console.log('🔍 [DEBUG] Restaurando carteira com mnemonic...', walletId ? `ID: ${walletId}` : '');
+      
+      // Limpar estado anterior e cache
+      this.clearInternalState();
+      
+      // Definir ID da carteira atual
+      this.currentWalletId = walletId || null;
       
       // Carregar mnemonic
       this.loadMnemonic(mnemonic);
@@ -1950,11 +2023,39 @@ export class BitcoinService {
   async getAddressBalance(address: string): Promise<{ balance: number }> {
     try {
       console.log('🔍 [DEBUG] getAddressBalance chamado para:', address);
+      console.log('🔍 [DEBUG] Estado atual do bitcoinService:', {
+        hasMnemonic: !!this.mnemonic,
+        hasSeed: !!this.seed,
+        hasRoot: !!this.root,
+        cacheSize: this.balanceCache.size,
+        currentWalletId: this.currentWalletId
+      });
+      
+      // Verificar cache primeiro
+      const cached = this.balanceCache.get(address);
+      const now = Date.now();
+      
+      if (cached && (now - cached.timestamp) < this.CACHE_DURATION) {
+        console.log('💾 [DEBUG] getAddressBalance - Usando cache:', cached.balance, 'para endereço:', address);
+        return { balance: cached.balance };
+      }
+      
+      console.log('🌐 [DEBUG] getAddressBalance - Consultando backend para endereço:', address);
       const balanceData = await bitcoinApiService.getBalance(address);
-      console.log('✅ Saldo obtido do backend naocustodial.com.br:', balanceData);
+      console.log('✅ Saldo obtido do backend naocustodial.com.br:', balanceData, 'para endereço:', address);
+      
+      // Atualizar cache
+      this.balanceCache.set(address, {
+        balance: balanceData.balance,
+        timestamp: now
+      });
+      
+      console.log('💾 [DEBUG] Cache atualizado para endereço:', address, 'com saldo:', balanceData.balance);
+      
       return { balance: balanceData.balance };
     } catch (error) {
       console.error('❌ Erro ao obter saldo do backend naocustodial.com.br:', error);
+      console.error('❌ Endereço que causou erro:', address);
       // Fallback para saldo zero em caso de erro
       return { balance: 0 };
     }
@@ -2613,14 +2714,51 @@ export class BitcoinService {
       
       // Converter para formato da UI - agora usando valores reais do backend
       return response.transactions.map(tx => {
+        // Converter timestamp corretamente
+        let timestamp: number;
+        try {
+          // Se time é string, converter para Date
+          if (typeof tx.time === 'string') {
+            timestamp = new Date(tx.time).getTime();
+          } else if (typeof tx.time === 'number') {
+            // Se time é número, pode ser timestamp em segundos ou milissegundos
+            timestamp = tx.time > 1000000000000 ? tx.time : tx.time * 1000;
+          } else {
+            // Fallback para timestamp atual
+            timestamp = Date.now();
+          }
+          
+          // Verificar se o timestamp é válido
+          if (isNaN(timestamp) || timestamp <= 0) {
+            console.warn('⚠️ [TIMESTAMP] Timestamp inválido para transação:', tx.txid, 'time:', tx.time);
+            timestamp = Date.now(); // Usar timestamp atual como fallback
+          }
+        } catch (error) {
+          console.warn('⚠️ [TIMESTAMP] Erro ao converter timestamp:', tx.time, error);
+          timestamp = Date.now();
+        }
+        
+        console.log('🔍 [TIMESTAMP DEBUG] Transação:', tx.txid, 'time original:', tx.time, 'timestamp convertido:', timestamp);
+        
+        // Garantir que o txid seja uma string válida
+        const validTxid = tx.txid && typeof tx.txid === 'string' ? tx.txid : 'unknown';
+        
+        console.log('🔍 [TX STRUCTURE] Estruturando transação:', {
+          originalTxid: tx.txid,
+          validTxid: validTxid,
+          type: tx.value > 0 ? 'received' : 'sent',
+          amount: Math.abs(tx.value),
+          confirmations: tx.confirmations
+        });
+        
         return {
-          id: tx.txid,
+          id: validTxid,
           type: tx.value > 0 ? 'received' : 'sent',
           amount: Math.abs(tx.value),
           address: address,
-          timestamp: new Date(tx.time).getTime(),
+          timestamp: timestamp,
           confirmations: tx.confirmations,
-          txid: tx.txid,
+          txid: validTxid,
           blockHeight: tx.block_height,
           fee: tx.fee
         };

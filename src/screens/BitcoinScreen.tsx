@@ -42,6 +42,7 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   const [selectedTx, setSelectedTx] = useState<any | null>(null);
   const [txDetails, setTxDetails] = useState<{ fromAddress?: string; toAddress?: string } | null>(null);
   const [loadingTxDetails, setLoadingTxDetails] = useState(false);
+  const [copiedItem, setCopiedItem] = useState<string | null>(null);
   const [allWallets, setAllWallets] = useState<any[]>([]);
   const [isCreating, setIsCreating] = useState(false);
   const [newWallet, setNewWallet] = useState<any>(null);
@@ -298,8 +299,12 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   const handleCopy = async (text: string) => {
     try {
       await Clipboard.setStringAsync(text);
-      Alert.alert('Copiado', 'Conteúdo copiado para a área de transferência');
-    } catch (e) {}
+      // Mostrar ícone de check temporariamente
+      setCopiedItem(text);
+      setTimeout(() => setCopiedItem(null), 2000); // Remove após 2 segundos
+    } catch (e) {
+      console.error('❌ Erro ao copiar:', e);
+    }
   };
 
   const openInMempool = (txid: string) => {
@@ -328,8 +333,24 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
   };
 
   const formatTransactionTime = (timestamp: number) => {
+    // Verificar se o timestamp é válido
+    if (!timestamp || timestamp <= 0 || isNaN(timestamp)) {
+      return 'Pendente';
+    }
+    
     const now = Date.now();
     const diff = now - timestamp;
+    
+    // Se o timestamp é futuro (mais de 1 hora no futuro), mostrar como pendente
+    if (diff < -3600000) { // Mais de 1 hora no futuro
+      return 'Pendente';
+    }
+    
+    // Se o timestamp é muito antigo (mais de 10 anos), mostrar como pendente
+    if (diff > 10 * 365 * 24 * 3600000) {
+      return 'Pendente';
+    }
+    
     const days = Math.floor(diff / (24 * 3600000));
     const hours = Math.floor((diff % (24 * 3600000)) / 3600000);
     const minutes = Math.floor((diff % 3600000) / 60000);
@@ -448,8 +469,11 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
       setWallet(null);
       setLoadingTransactions(true);
       
-      // Limpar estado interno do bitcoinService para garantir isolamento
-      bitcoinService.instance.clearInternalState();
+      // Limpeza forçada completa do estado
+      bitcoinService.instance.forceClearAll();
+      
+      // Aguardar um pouco para garantir que a limpeza seja processada
+      await new Promise(resolve => setTimeout(resolve, 100));
       
       // Definir como carteira ativa
       await multiWalletService.setActiveWallet(walletId);
@@ -1009,7 +1033,18 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
           ) : transactions.length > 0 ? (
             <View style={styles.transactionsList}>
               {(showAllTransactions ? transactions : transactions.slice(0, 3)).map((tx) => (
-                <TouchableOpacity key={tx.id} style={styles.transactionItem} onPress={() => setSelectedTx(tx)}>
+                <TouchableOpacity key={tx.id} style={styles.transactionItem} onPress={() => {
+                  console.log('🔍 [TX SELECT] Transação selecionada:', {
+                    id: tx.id,
+                    txid: tx.txid,
+                    type: tx.type,
+                    amount: tx.amount,
+                    timestamp: tx.timestamp,
+                    confirmations: tx.confirmations,
+                    fullTx: tx
+                  });
+                  setSelectedTx(tx);
+                }}>
                   <View style={styles.transactionIcon}>
                     <Text style={styles.transactionIconText}>
                       {tx.type === 'received' ? '↓' : '↑'}
@@ -1076,6 +1111,18 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
               <Text style={styles.modalLoading}>Carregando...</Text>
             ) : (
               <View style={styles.modalBody}>
+                {(() => {
+                  console.log('🔍 [MODAL DEBUG] Dados do modal:', {
+                    selectedTx: selectedTx,
+                    txDetails: txDetails,
+                    selectedTxId: selectedTx?.id,
+                    selectedTxTxid: selectedTx?.txid,
+                    fromAddress: txDetails?.fromAddress,
+                    toAddress: txDetails?.toAddress
+                  });
+                  return null;
+                })()}
+                
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>De</Text>
                   <View style={styles.detailValueContainer}>
@@ -1084,7 +1131,11 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
                     </Text>
                     {txDetails?.fromAddress ? (
                       <TouchableOpacity onPress={() => handleCopy(txDetails.fromAddress!)} style={styles.copyBtn}>
-                        <Text style={styles.copyBtnText}>Copiar</Text>
+                        {copiedItem === txDetails.fromAddress ? (
+                          <Text style={styles.copyBtnText}>✓ Copiado</Text>
+                        ) : (
+                          <Text style={styles.copyBtnText}>Copiar</Text>
+                        )}
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -1098,7 +1149,11 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
                     </Text>
                     {txDetails?.toAddress ? (
                       <TouchableOpacity onPress={() => handleCopy(txDetails.toAddress!)} style={styles.copyBtn}>
-                        <Text style={styles.copyBtnText}>Copiar</Text>
+                        {copiedItem === txDetails.toAddress ? (
+                          <Text style={styles.copyBtnText}>✓ Copiado</Text>
+                        ) : (
+                          <Text style={styles.copyBtnText}>Copiar</Text>
+                        )}
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -1108,17 +1163,39 @@ export const BitcoinScreen: React.FC<BitcoinScreenProps> = ({ navigation }) => {
                   <Text style={styles.detailLabel}>TXID</Text>
                   <View style={styles.detailValueContainer}>
                     <Text style={styles.detailValueFull}>
-                      {selectedTx?.txid}
+                      {(() => {
+                        const txid = selectedTx?.txid || selectedTx?.id;
+                        // Validar se o TXID é uma string hexadecimal válida
+                        if (!txid || typeof txid !== 'string' || txid === 'unknown' || txid.length < 10) {
+                          console.warn('⚠️ [TXID VALIDATION] TXID inválido:', txid);
+                          return 'TXID inválido';
+                        }
+                        return txid;
+                      })()}
                     </Text>
-                    {selectedTx?.txid ? (
-                      <TouchableOpacity onPress={() => handleCopy(selectedTx.txid)} style={styles.copyBtn}>
-                        <Text style={styles.copyBtnText}>Copiar</Text>
-                      </TouchableOpacity>
-                    ) : null}
+                    {(() => {
+                      const txid = selectedTx?.txid || selectedTx?.id;
+                      return txid && typeof txid === 'string' && txid !== 'unknown' && txid.length >= 10 ? (
+                        <TouchableOpacity onPress={() => handleCopy(txid)} style={styles.copyBtn}>
+                          {copiedItem === txid ? (
+                            <Text style={styles.copyBtnText}>✓ Copiado</Text>
+                          ) : (
+                            <Text style={styles.copyBtnText}>Copiar</Text>
+                          )}
+                        </TouchableOpacity>
+                      ) : null;
+                    })()}
                   </View>
                 </View>
 
-                <TouchableOpacity style={styles.mempoolButton} onPress={() => selectedTx && openInMempool(selectedTx.txid)}>
+                <TouchableOpacity style={styles.mempoolButton} onPress={() => {
+                  const txid = selectedTx?.txid || selectedTx?.id;
+                  if (txid && typeof txid === 'string' && txid !== 'unknown' && txid.length >= 10) {
+                    openInMempool(txid);
+                  } else {
+                    Alert.alert('Erro', 'TXID inválido para visualizar na mempool');
+                  }
+                }}>
                   <Text style={styles.mempoolButtonText}>Ver na mempool</Text>
                 </TouchableOpacity>
               </View>
@@ -1784,7 +1861,7 @@ const styles = StyleSheet.create({
   },
   detailValueContainer: {
     flexDirection: 'column',
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   detailValue: {
     flex: 1,
@@ -1802,7 +1879,9 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: 8,
     marginBottom: spacing.xs,
-    lineHeight: 16,
+    lineHeight: 18,
+    minHeight: 40,
+    textAlignVertical: 'top',
   },
   copyBtn: {
     paddingHorizontal: spacing.md,
@@ -1812,6 +1891,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.light,
     alignSelf: 'flex-start',
+    marginBottom: spacing.sm,
   },
   copyBtnText: {
     fontSize: 12,
@@ -1868,6 +1948,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: colors.text.primary,
+    marginBottom: spacing.md,
   },
   modalSubtitle: {
     fontSize: 14,
@@ -1876,8 +1957,13 @@ const styles = StyleSheet.create({
   },
   // Estilos do modal de criação
   modalContent: {
-    flex: 1,
+    backgroundColor: colors.background.secondary,
+    borderRadius: 12,
     padding: spacing.lg,
+    width: '100%',
+    maxWidth: 480,
+    borderWidth: 1,
+    borderColor: colors.border.light,
   },
   loadingText: {
     fontSize: 18,

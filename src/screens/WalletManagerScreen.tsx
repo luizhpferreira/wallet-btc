@@ -161,9 +161,15 @@ export const WalletManagerScreen: React.FC<WalletManagerScreenProps> = ({ naviga
       console.log('🔍 [DEBUG] handleSelectWallet - Mnemônico carregado:', mnemonic ? 'EXISTE' : 'NÃO EXISTE');
       
       if (mnemonic) {
+        // Limpeza forçada completa do estado
+        bitcoinService.instance.forceClearAll();
+        
+        // Aguardar um pouco para garantir que a limpeza seja processada
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
         // Reconfigurar bitcoinService com o novo mnemônico
         console.log('🔍 [DEBUG] handleSelectWallet - Reconfigurando bitcoinService...');
-        await bitcoinService.instance.restoreWallet(mnemonic);
+        await bitcoinService.instance.restoreWallet(mnemonic, walletId);
         console.log('✅ [DEBUG] handleSelectWallet - bitcoinService reconfigurado');
       } else {
         console.log('❌ [DEBUG] handleSelectWallet - Mnemônico não encontrado para carteira:', walletId);

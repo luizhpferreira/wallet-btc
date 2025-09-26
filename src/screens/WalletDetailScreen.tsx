@@ -58,6 +58,12 @@ export const WalletDetailScreen: React.FC<WalletDetailScreenProps> = ({ navigati
       setIsLoading(true);
       console.log('🔍 [DEBUG] loadWalletDetails - Iniciando carregamento da carteira:', walletId);
       
+      // Limpeza forçada completa do estado
+      bitcoinService.instance.forceClearAll();
+      
+      // Aguardar um pouco para garantir que a limpeza seja processada
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
       // Carregar mnemônico da carteira
       const mnemonic = await multiWalletService.loadWalletMnemonic(walletId);
       console.log('🔍 [DEBUG] loadWalletDetails - Mnemônico carregado:', !!mnemonic);
@@ -71,7 +77,7 @@ export const WalletDetailScreen: React.FC<WalletDetailScreenProps> = ({ navigati
 
       // Restaurar carteira no bitcoinService
       console.log('🔍 [DEBUG] loadWalletDetails - Restaurando carteira...');
-      const restoredWallet = await bitcoinService.instance.restoreWallet(mnemonic);
+      const restoredWallet = await bitcoinService.instance.restoreWallet(mnemonic, walletId);
       console.log('🔍 [DEBUG] loadWalletDetails - Carteira restaurada:', !!restoredWallet);
       
       if (!restoredWallet) {
@@ -176,6 +182,62 @@ export const WalletDetailScreen: React.FC<WalletDetailScreenProps> = ({ navigati
     });
   };
 
+  useEffect(() => {
+    const fetchTxDetails = async () => {
+      if (!selectedTx) {
+        console.log('🔍 [TX DETAILS] Nenhuma transação selecionada');
+        setTxDetails(null);
+        return;
+      }
+      try {
+        console.log('🔍 [TX DETAILS] Carregando detalhes para TXID:', selectedTx.txid);
+        setLoadingTxDetails(true);
+        const resp = await fetch(`https://mempool.space/api/tx/${selectedTx.txid}`);
+        if (!resp.ok) throw new Error('Falha ao carregar detalhes da transação');
+        const data = await resp.json();
+
+        console.log('🔍 [TX DETAILS] Dados recebidos da API:', {
+          vin: data.vin?.length,
+          vout: data.vout?.length,
+          txType: selectedTx.type
+        });
+
+        const firstInput = data.vin?.[0];
+        const firstOutput = data.vout?.[0];
+
+        const walletAddress = wallet?.addresses?.bech32 || wallet?.addresses?.p2pkh || wallet?.addresses?.p2sh;
+        console.log('🔍 [TX DETAILS] Endereço da carteira:', walletAddress);
+
+        let fromAddress: string | undefined = firstInput?.prevout?.scriptpubkey_address;
+        let toAddress: string | undefined = firstOutput?.scriptpubkey_address;
+
+        console.log('🔍 [TX DETAILS] Endereços iniciais:', { fromAddress, toAddress });
+
+        // Melhor tentativa para identificar destino quando foi "sent": pegar o primeiro vout que não é da carteira
+        if (selectedTx.type === 'sent' && Array.isArray(data.vout)) {
+          const out = data.vout.find((o: any) => o.scriptpubkey_address && o.scriptpubkey_address !== walletAddress);
+          if (out?.scriptpubkey_address) toAddress = out.scriptpubkey_address;
+          fromAddress = walletAddress;
+        }
+
+        // Quando foi "received": destino é a carteira
+        if (selectedTx.type === 'received') {
+          toAddress = walletAddress;
+        }
+
+        console.log('🔍 [TX DETAILS] Endereços finais:', { fromAddress, toAddress });
+        setTxDetails({ fromAddress, toAddress });
+      } catch (e) {
+        console.error('❌ [TX DETAILS] Erro ao carregar detalhes:', e);
+        setTxDetails(null);
+      } finally {
+        setLoadingTxDetails(false);
+      }
+    };
+
+    fetchTxDetails();
+  }, [selectedTx]);
+
   const toggleBalanceUnit = () => {
     setBalanceUnit(prev => prev === 'sats' ? 'BTC' : 'sats');
   };
@@ -197,12 +259,31 @@ export const WalletDetailScreen: React.FC<WalletDetailScreenProps> = ({ navigati
   };
 
   const formatTransactionTime = (timestamp: number) => {
+    // Verificar se o timestamp é válido
+    if (!timestamp || timestamp <= 0 || isNaN(timestamp)) {
+      return 'Pendente';
+    }
+    
     const now = Date.now();
     const diff = now - timestamp;
-    const hours = Math.floor(diff / 3600000);
+    
+    // Se o timestamp é futuro (mais de 1 hora no futuro), mostrar como pendente
+    if (diff < -3600000) { // Mais de 1 hora no futuro
+      return 'Pendente';
+    }
+    
+    // Se o timestamp é muito antigo (mais de 10 anos), mostrar como pendente
+    if (diff > 10 * 365 * 24 * 3600000) {
+      return 'Pendente';
+    }
+    
+    const days = Math.floor(diff / (24 * 3600000));
+    const hours = Math.floor((diff % (24 * 3600000)) / 3600000);
     const minutes = Math.floor((diff % 3600000) / 60000);
-
-    if (hours > 0) {
+    
+    if (days > 0) {
+      return `${days} dia${days > 1 ? 's' : ''} atrás`;
+    } else if (hours > 0) {
       return `${hours}h atrás`;
     } else if (minutes > 0) {
       return `${minutes}min atrás`;
@@ -745,7 +826,7 @@ const styles = StyleSheet.create({
   },
   detailValueContainer: {
     flexDirection: 'column',
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   detailValueFull: {
     flex: 1,
@@ -755,7 +836,9 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: 8,
     marginBottom: spacing.xs,
-    lineHeight: 16,
+    lineHeight: 18,
+    minHeight: 40,
+    textAlignVertical: 'top',
   },
   copyBtn: {
     paddingHorizontal: spacing.md,
@@ -765,6 +848,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.light,
     alignSelf: 'flex-start',
+    marginBottom: spacing.sm,
   },
   copyBtnText: {
     fontSize: 12,

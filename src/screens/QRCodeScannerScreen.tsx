@@ -53,9 +53,11 @@ export const QRCodeScannerScreen: React.FC<QRCodeScannerScreenProps> = ({ naviga
         if (typeof onScan === 'function') {
           onScan(address);
         }
+        // Sempre voltar para a tela anterior, não navegar para Bitcoin
         if (navigation.canGoBack()) {
           navigation.goBack();
         } else {
+          // Se não pode voltar, navegar para a tela raiz
           navigation.navigate('Bitcoin');
         }
       } else {

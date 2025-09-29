@@ -94,7 +94,7 @@ class BitcoinApiService {
 
   constructor() {
     // Usar o domínio do Cloudflare Tunnel
-    this.baseURL = 'https://naocustodial.com.br';
+    this.baseURL = 'http://noncustodial-alb-7315539.sa-east-1.elb.amazonaws.com:8083';
     this.apiKey = 'btc_live_2024_secure_key_123'; // API Key para o BFF Bitcoin
     console.log('BitcoinApiService: Conectando ao backend em:', this.baseURL);
     

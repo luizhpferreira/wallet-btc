@@ -9,14 +9,27 @@
       "bundleIdentifier": "com.anonymous.charge-wallet",
       "displayName": "Charge Wallet",
       "infoPlist": {
-        "NSCameraUsageDescription": "Este app precisa de acesso à câmera para escanear QR codes de endereços Bitcoin."
+        "NSCameraUsageDescription": "Este app precisa de acesso à câmera para escanear QR codes de endereços Bitcoin.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true,
+          "NSAllowsLocalNetworking": true,
+          "NSExceptionDomains": {
+            "noncustodial-alb-7315539.sa-east-1.elb.amazonaws.com": {
+              "NSExceptionAllowsInsecureHTTPLoads": true,
+              "NSExceptionMinimumTLSVersion": "TLSv1.0",
+              "NSIncludesSubdomains": true
+            }
+          }
+        }
       }
     },
     "android": {
       "package": "com.anonymous.chargewallet",
       "permissions": [
-        "CAMERA"
-      ]
+        "CAMERA",
+        "INTERNET"
+      ],
+      "usesCleartextTraffic": true
     },
     "plugins": [
       [

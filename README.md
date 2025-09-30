@@ -1,4 +1,4 @@
-# Luma Bitcoin
+# Charge Bitcoin
 
 Uma carteira Bitcoin não-custodial para dispositivos móveis, desenvolvida com React Native e Expo.
 

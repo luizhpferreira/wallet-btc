@@ -19,7 +19,7 @@
     <key>CFBundlePackageType</key>
     <string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.12</string>
+    <string>1.0.13</string>
     <key>CFBundleSignature</key>
     <string>????</string>
     <key>CFBundleURLTypes</key>
@@ -51,12 +51,21 @@
       <true/>
       <key>NSExceptionDomains</key>
       <dict>
-        <key>noncustodial-alb-7315539.sa-east-1.elb.amazonaws.com</key>
+        <key>blockchain.info</key>
         <dict>
           <key>NSExceptionAllowsInsecureHTTPLoads</key>
-          <true/>
+          <false/>
           <key>NSExceptionMinimumTLSVersion</key>
-          <string>TLSv1.0</string>
+          <string>TLSv1.2</string>
+          <key>NSIncludesSubdomains</key>
+          <true/>
+        </dict>
+        <key>electrum.blockstream.info</key>
+        <dict>
+          <key>NSExceptionAllowsInsecureHTTPLoads</key>
+          <false/>
+          <key>NSExceptionMinimumTLSVersion</key>
+          <string>TLSv1.2</string>
           <key>NSIncludesSubdomains</key>
           <true/>
         </dict>

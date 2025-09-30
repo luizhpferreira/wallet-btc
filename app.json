@@ -2,7 +2,7 @@
   "expo": {
     "name": "Charge Wallet",
     "slug": "charge-wallet",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "icon": "./assets/1024x1024-Wallpapers-020-1.jpg",
     "newArchEnabled": true,
     "ios": {
@@ -14,9 +14,14 @@
           "NSAllowsArbitraryLoads": true,
           "NSAllowsLocalNetworking": true,
           "NSExceptionDomains": {
-            "noncustodial-alb-7315539.sa-east-1.elb.amazonaws.com": {
-              "NSExceptionAllowsInsecureHTTPLoads": true,
-              "NSExceptionMinimumTLSVersion": "TLSv1.0",
+            "blockchain.info": {
+              "NSExceptionAllowsInsecureHTTPLoads": false,
+              "NSExceptionMinimumTLSVersion": "TLSv1.2",
+              "NSIncludesSubdomains": true
+            },
+            "electrum.blockstream.info": {
+              "NSExceptionAllowsInsecureHTTPLoads": false,
+              "NSExceptionMinimumTLSVersion": "TLSv1.2",
               "NSIncludesSubdomains": true
             }
           }

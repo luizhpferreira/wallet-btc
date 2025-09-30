@@ -56,56 +56,51 @@ export const WalletDetailScreen: React.FC<WalletDetailScreenProps> = ({ navigati
   const loadWalletDetails = async () => {
     try {
       setIsLoading(true);
-      console.log('🔍 [DEBUG] loadWalletDetails - Iniciando carregamento da carteira:', walletId);
+      // Limpar apenas estado visual (não impedir carregamento)
+      setSelectedTx(null);
+      setTxDetails(null);
       
-      // Limpeza forçada completa do estado
-      bitcoinService.instance.forceClearAll();
-      
-      // Aguardar um pouco para garantir que a limpeza seja processada
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // Limpar transações e saldo apenas se for uma carteira diferente
+      const currentWalletId = wallet?.id;
+      if (currentWalletId && currentWalletId !== walletId) {
+        setTransactions([]);
+        setBalance(0);
+      }
       
       // Carregar mnemônico da carteira
       const mnemonic = await multiWalletService.loadWalletMnemonic(walletId);
-      console.log('🔍 [DEBUG] loadWalletDetails - Mnemônico carregado:', !!mnemonic);
       
       if (!mnemonic) {
-        console.error('❌ [DEBUG] loadWalletDetails - Mnemônico não encontrado');
         Alert.alert('Erro', 'Mnemônico da carteira não encontrado');
         navigation.goBack();
         return;
       }
 
       // Restaurar carteira no bitcoinService
-      console.log('🔍 [DEBUG] loadWalletDetails - Restaurando carteira...');
       const restoredWallet = await bitcoinService.instance.restoreWallet(mnemonic, walletId);
-      console.log('🔍 [DEBUG] loadWalletDetails - Carteira restaurada:', !!restoredWallet);
       
       if (!restoredWallet) {
-        console.error('❌ [DEBUG] loadWalletDetails - Falha ao restaurar carteira');
         Alert.alert('Erro', 'Não foi possível carregar a carteira');
         navigation.goBack();
         return;
       }
 
       setWallet(restoredWallet);
-      console.log('🔍 [DEBUG] loadWalletDetails - Carteira definida no estado');
       
-      // Carregar saldo e transações usando o endereço específico da carteira
+      // Carregar saldo e transações
       const walletAddress = restoredWallet.addresses.bech32 || restoredWallet.addresses.p2pkh || restoredWallet.addresses.p2sh;
-      console.log('🔍 [DEBUG] loadWalletDetails - Endereço da carteira:', walletAddress);
       
       if (walletAddress) {
-        console.log('🔍 [DEBUG] loadWalletDetails - Carregando saldo e transações...');
-        await Promise.all([
-          checkBackendAndLoadBalanceForAddress(walletAddress),
-          loadTransactionsForAddress(walletAddress)
-        ]);
-        console.log('✅ [DEBUG] loadWalletDetails - Carregamento concluído');
+        // Carregar sequencialmente para melhor controle
+        await checkBackendAndLoadBalanceForAddress(walletAddress);
+        await loadTransactionsForAddress(walletAddress);
       } else {
-        console.warn('⚠️ [DEBUG] loadWalletDetails - Nenhum endereço encontrado');
+        // Limpar apenas se não há endereço
+        setTransactions([]);
+        setBalance(0);
       }
     } catch (error) {
-      console.error('❌ [DEBUG] loadWalletDetails - Erro ao carregar detalhes da carteira:', error);
+      console.error('❌ Erro ao carregar detalhes da carteira:', error);
       Alert.alert('Erro', 'Falha ao carregar detalhes da carteira');
       navigation.goBack();
     } finally {
@@ -115,21 +110,16 @@ export const WalletDetailScreen: React.FC<WalletDetailScreenProps> = ({ navigati
 
   const checkBackendAndLoadBalanceForAddress = async (walletAddress: string) => {
     try {
-      console.log('🔍 [DEBUG] checkBackendAndLoadBalanceForAddress - Verificando backend...');
       const isAvailable = await bitcoinService.instance.isBackendAvailable();
       setBackendAvailable(isAvailable);
-      console.log('🔍 [DEBUG] checkBackendAndLoadBalanceForAddress - Backend disponível:', isAvailable);
       
       if (isAvailable && walletAddress) {
-        console.log('🔍 [DEBUG] checkBackendAndLoadBalanceForAddress - Carregando saldo...');
-        const addressBalance = await bitcoinService.instance.getAddressBalance(walletAddress);
+        const addressBalance = await bitcoinService.instance.getAddressBalance(walletAddress, true);
         const balanceInBTC = addressBalance.balance / 100000000;
         setBalance(balanceInBTC);
-        console.log('🔍 [DEBUG] checkBackendAndLoadBalanceForAddress - Saldo carregado:', balanceInBTC);
       }
     } catch (error) {
-      console.error('❌ [DEBUG] checkBackendAndLoadBalanceForAddress - Erro ao carregar saldo do backend:', error);
-      // Não mostrar erro aqui, apenas continuar sem saldo
+      console.error('❌ Erro ao carregar saldo:', error);
     }
   };
 
@@ -138,12 +128,10 @@ export const WalletDetailScreen: React.FC<WalletDetailScreenProps> = ({ navigati
     
     setLoadingTransactions(true);
     try {
-      console.log('🔍 [DEBUG] loadTransactionsForAddress - Carregando transações...');
       const transactions = await bitcoinService.instance.getTransactions(walletAddress);
       setTransactions(transactions);
-      console.log('🔍 [DEBUG] loadTransactionsForAddress - Transações carregadas:', transactions.length);
-    } catch (error) {
-      console.error('❌ [DEBUG] loadTransactionsForAddress - Erro ao carregar transações:', error);
+    } catch (error: any) {
+      console.error('❌ Erro ao carregar transações:', error);
       setTransactions([]);
     } finally {
       setLoadingTransactions(false);
@@ -244,7 +232,7 @@ export const WalletDetailScreen: React.FC<WalletDetailScreenProps> = ({ navigati
 
   const formatBalance = () => {
     if (balanceUnit === 'sats') {
-      return bitcoinService.instance.formatSatoshis(balance * 100000000);
+      return bitcoinService.instance.formatSatoshis(Math.round(balance * 100000000));
     } else {
       return `${balance.toFixed(8)} BTC`;
     }

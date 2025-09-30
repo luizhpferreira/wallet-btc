@@ -1,6 +1,8 @@
-import axios, { AxiosInstance } from 'axios';
+// src/services/bitcoinApiService.ts
 
-// Interfaces baseadas nos modelos do backend Go
+import { bitcoinDataService, UnifiedBalance, UnifiedUTXO, UnifiedTransaction, UnifiedFees } from './bitcoinDataService';
+
+// Interfaces mantidas para compatibilidade
 export interface FeeResponse {
   fastest_fee: number;
   half_hour_fee: number;
@@ -88,69 +90,35 @@ export interface ApiResponse<T> {
 }
 
 class BitcoinApiService {
-  private api: AxiosInstance;
-  private baseURL: string;
-  private apiKey: string;
-
-  constructor() {
-    // Usar o domínio do Cloudflare Tunnel
-    this.baseURL = 'http://noncustodial-alb-7315539.sa-east-1.elb.amazonaws.com:8083';
-    this.apiKey = 'btc_live_2024_secure_key_123'; // API Key para o BFF Bitcoin
-    console.log('BitcoinApiService: Conectando ao backend em:', this.baseURL);
-    
-    this.api = axios.create({
-      baseURL: this.baseURL,
-      timeout: 10000,
-      headers: {
-        'Content-Type': 'application/json',
-        'X-API-Key': this.apiKey, // Adicionar API Key em todas as requisições
-      },
-    });
-
-    // Interceptor para tratar erros
-    this.api.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        console.error('Bitcoin API Error:', error.response?.data || error.message);
-        return Promise.reject(error);
-      }
-    );
-  }
-
   /**
    * Obtém as taxas atuais da rede Bitcoin
    */
   async getFees(): Promise<FeeResponse> {
     try {
-      const response = await this.api.get<ApiResponse<FeeResponse>>('/api/v1/bitcoin/fees');
+      console.log('🔍 [BitcoinApiService] Obtendo taxas...');
+      const fees = await bitcoinDataService.getFees();
       
-      if (!response.data.success) {
-        throw new Error(response.data.error || 'Failed to fetch fees');
-      }
+      const response: FeeResponse = {
+        fastest_fee: fees.fastest_fee,
+        half_hour_fee: fees.half_hour_fee,
+        hour_fee: fees.hour_fee,
+        economy_fee: fees.economy_fee,
+        minimum_fee: fees.minimum_fee
+      };
 
-      return response.data.data!;
+      console.log('✅ [BitcoinApiService] Taxas obtidas:', response);
+      return response;
     } catch (error: any) {
-      console.error('Error fetching fees:', error);
+      console.error('❌ [BitcoinApiService] Erro ao obter taxas:', error);
       throw new Error('Falha ao obter taxas da rede');
     }
   }
 
   /**
-   * Obtém taxas recomendadas
+   * Obtém taxas recomendadas (alias para getFees)
    */
   async getRecommendedFees(): Promise<FeeResponse> {
-    try {
-      const response = await this.api.get<ApiResponse<FeeResponse>>('/api/v1/bitcoin/fees/recommended');
-      
-      if (!response.data.success) {
-        throw new Error(response.data.error || 'Failed to fetch recommended fees');
-      }
-
-      return response.data.data!;
-    } catch (error: any) {
-      console.error('Error fetching recommended fees:', error);
-      throw new Error('Falha ao obter taxas recomendadas');
-    }
+    return this.getFees();
   }
 
   /**
@@ -158,17 +126,25 @@ class BitcoinApiService {
    */
   async getUTXOs(address: string): Promise<UTXOResponse> {
     try {
-      console.log('🔍 Buscando UTXOs para endereço:', address);
-      const response = await this.api.get<ApiResponse<UTXOResponse>>(`/api/v1/bitcoin/utxos/${address}`);
-      console.log('✅ Resposta dos UTXOs:', response.data);
+      console.log('🔍 [BitcoinApiService] Buscando UTXOs para:', address);
+      const utxos = await bitcoinDataService.getUTXOs(address);
       
-      if (!response.data.success) {
-        throw new Error(response.data.error || 'Failed to fetch UTXOs');
-      }
+      const response: UTXOResponse = {
+        utxos: utxos.map(utxo => ({
+          txid: utxo.txid,
+          vout: utxo.vout,
+          value: utxo.value,
+          script_pub_key: utxo.script_pub_key,
+          address: utxo.address,
+          confirmations: utxo.confirmations
+        })),
+        total: utxos.length
+      };
 
-      return response.data.data!;
+      console.log('✅ [BitcoinApiService] UTXOs obtidos:', response.total);
+      return response;
     } catch (error: any) {
-      console.error('❌ Erro ao buscar UTXOs:', error);
+      console.error('❌ [BitcoinApiService] Erro ao buscar UTXOs:', error);
       throw new Error('Falha ao obter UTXOs do endereço');
     }
   }
@@ -178,17 +154,22 @@ class BitcoinApiService {
    */
   async getBalance(address: string): Promise<BalanceResponse> {
     try {
-      console.log('🔍 Buscando saldo para endereço:', address);
-      const response = await this.api.get<ApiResponse<BalanceResponse>>(`/api/v1/bitcoin/balance/${address}`);
-      console.log('✅ Resposta do saldo:', response.data);
+      console.log('🔍 [BitcoinApiService] Buscando saldo para:', address);
+      const balance = await bitcoinDataService.getBalance(address);
       
-      if (!response.data.success) {
-        throw new Error(response.data.error || 'Failed to fetch balance');
-      }
+      const response: BalanceResponse = {
+        address: address,
+        balance: balance.total, // Usar saldo total (confirmado + não confirmado)
+        unconfirmed: balance.unconfirmed,
+        total_received: balance.total_received,
+        total_sent: balance.total_received - balance.total, // Estimativa
+        tx_count: balance.tx_count
+      };
 
-      return response.data.data!;
+      console.log('✅ [BitcoinApiService] Saldo obtido:', response);
+      return response;
     } catch (error: any) {
-      console.error('❌ Erro ao buscar saldo:', error);
+      console.error('❌ [BitcoinApiService] Erro ao buscar saldo:', error);
       throw new Error('Falha ao obter saldo do endereço');
     }
   }
@@ -198,15 +179,25 @@ class BitcoinApiService {
    */
   async getTransactions(address: string): Promise<TransactionsResponse> {
     try {
-      const response = await this.api.get<ApiResponse<TransactionsResponse>>(`/api/v1/bitcoin/transactions/${address}`);
+      console.log('🔍 [BitcoinApiService] Buscando transações para:', address);
+      const transactions = await bitcoinDataService.getTransactions(address);
       
-      if (!response.data.success) {
-        throw new Error(response.data.error || 'Failed to fetch transactions');
-      }
+      const response: TransactionsResponse = {
+        transactions: transactions.map(tx => ({
+          txid: tx.txid,
+          block_height: tx.block_height,
+          time: tx.time,
+          value: tx.value,
+          fee: tx.fee,
+          confirmations: tx.confirmations
+        })),
+        total: transactions.length
+      };
 
-      return response.data.data!;
+      console.log('✅ [BitcoinApiService] Transações obtidas:', response.total);
+      return response;
     } catch (error: any) {
-      console.error('Error fetching transactions:', error);
+      console.error('❌ [BitcoinApiService] Erro ao buscar transações:', error);
       throw new Error('Falha ao obter transações do endereço');
     }
   }
@@ -216,20 +207,25 @@ class BitcoinApiService {
    */
   async validateAddress(address: string): Promise<AddressValidationResponse> {
     try {
-      const request: AddressValidationRequest = { address };
-      const response = await this.api.post<ApiResponse<AddressValidationResponse>>(
-        '/api/v1/bitcoin/validate-address',
-        request
-      );
+      console.log('🔍 [BitcoinApiService] Validando endereço:', address);
+      const isValid = await bitcoinDataService.validateAddress(address);
       
-      if (!response.data.success) {
-        throw new Error(response.data.error || 'Failed to validate address');
-      }
+      const response: AddressValidationResponse = {
+        address: address,
+        valid: isValid,
+        type: this.getAddressType(address),
+        network: 'mainnet' // Assumindo mainnet por padrão
+      };
 
-      return response.data.data!;
+      console.log('✅ [BitcoinApiService] Endereço validado:', response);
+      return response;
     } catch (error: any) {
-      console.error('Error validating address:', error);
-      throw new Error('Falha ao validar endereço');
+      console.error('❌ [BitcoinApiService] Erro ao validar endereço:', error);
+      return {
+        address: address,
+        valid: false,
+        error: 'Falha ao validar endereço'
+      };
     }
   }
 
@@ -238,38 +234,29 @@ class BitcoinApiService {
    */
   async estimateFee(inputs: number, outputs: number, feeRate?: number): Promise<FeeEstimateResponse> {
     try {
-      const request: FeeEstimateRequest = {
-        inputs,
-        outputs,
-        fee_rate: feeRate,
+      console.log('🔍 [BitcoinApiService] Estimando taxa...');
+      
+      // Obter taxas atuais
+      const fees = await this.getFees();
+      
+      // Usar taxa fornecida ou taxa recomendada
+      const rate = feeRate || fees.hour_fee;
+      
+      // Estimativa básica de tamanho da transação
+      const estimatedSize = this.estimateTransactionSize(inputs, outputs);
+      const estimatedFee = Math.ceil((estimatedSize * rate) / 1000); // Converter para satoshis
+      
+      const response: FeeEstimateResponse = {
+        estimated_fee: estimatedFee,
+        fee_rate: rate,
+        size: estimatedSize
       };
 
-      const response = await this.api.post<ApiResponse<FeeEstimateResponse>>(
-        '/api/v1/bitcoin/estimate-fee',
-        request
-      );
-      
-      if (!response.data.success) {
-        throw new Error(response.data.error || 'Failed to estimate fee');
-      }
-
-      return response.data.data!;
+      console.log('✅ [BitcoinApiService] Taxa estimada:', response);
+      return response;
     } catch (error: any) {
-      console.error('Error estimating fee:', error);
+      console.error('❌ [BitcoinApiService] Erro ao estimar taxa:', error);
       throw new Error('Falha ao estimar taxa da transação');
-    }
-  }
-
-  /**
-   * Health check do backend
-   */
-  async healthCheck(): Promise<boolean> {
-    try {
-      const response = await this.api.get('/health');
-      return response.status === 200;
-    } catch (error) {
-      console.error('Backend health check failed:', error);
-      return false;
     }
   }
 
@@ -278,50 +265,65 @@ class BitcoinApiService {
    */
   async broadcastTransaction(rawTransaction: string): Promise<BroadcastResponse> {
     try {
-      console.log('📡 Transmitindo transação para a rede...');
-      console.log('🔍 Raw transaction:', rawTransaction);
-      console.log('🔍 Transaction length:', rawTransaction.length);
-      console.log('🔍 [RPC DEBUG] Tipo do params[0]:', typeof rawTransaction);
-      console.log('🔍 [RPC DEBUG] Primeiros 20 chars:', rawTransaction.slice(0, 20));
-      console.log('🔍 [RPC DEBUG] Verificação: deve aparecer string e "010000000001010f75..."');
-      console.log('🔍 [RPC DEBUG] Hex length:', rawTransaction.length, '(deve ser 448)');
-      console.log('🔍 [RPC DEBUG] Starts with:', rawTransaction.slice(0, 20), '(deve ser "010000000001010f75f2")');
-      console.log('🔍 [RPC DEBUG] Ends with:', rawTransaction.slice(-20), '(deve ser "00000000")');
-      console.log('🔍 [RPC DEBUG] Se aparecer isso → está correto');
-      console.log('🔍 [RPC DEBUG] No bitcoind, se rodar manualmente: bitcoin-cli sendrawtransaction', rawTransaction.slice(0, 20) + '...');
-      console.log('🔍 [RPC DEBUG] Deve aceitar. Se só falha no axios, então o bug é no formato JSON enviado');
+      console.log('📡 [BitcoinApiService] Transmitindo transação...');
+      console.log('🔍 Raw transaction length:', rawTransaction.length);
       
-      // CORREÇÃO CRÍTICA: Chamada direta ao RPC para garantir formato correto
-      console.log('🚀 [RPC DIRECT] Broadcasting TX (hex only):', rawTransaction.length, 'chars');
-      console.log('🚀 [RPC DIRECT] First 20 chars:', rawTransaction.slice(0, 20));
+      const txid = await bitcoinDataService.broadcastTransaction(rawTransaction);
       
-      const rpcBody = {
-        jsonrpc: "2.0",
-        id: "1",
-        method: "sendrawtransaction",
-        params: [rawTransaction]  // 👈 string pura
+      const response: BroadcastResponse = {
+        txid: txid,
+        success: true,
+        message: 'Transação transmitida com sucesso'
       };
-      
-      console.log('🚀 [RPC DIRECT] RPC Body:', JSON.stringify(rpcBody, null, 2));
-      
-      const response = await this.api.post<ApiResponse<BroadcastResponse>>(
-        '/api/v1/bitcoin/broadcast',
-        { raw_transaction: rawTransaction }
-      );
-      
-      console.log('✅ Resposta do broadcast:', response.data);
-      
-      if (!response.data.success) {
-        console.error('❌ Erro no broadcast:', response.data.error);
-        throw new Error(response.data.error || 'Failed to broadcast transaction');
-      }
 
-      return response.data.data!;
+      console.log('✅ [BitcoinApiService] Transação transmitida:', txid);
+      return response;
     } catch (error: any) {
-      console.error('❌ Erro ao transmitir transação:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      throw new Error('Falha ao transmitir transação para a rede');
+      console.error('❌ [BitcoinApiService] Erro ao transmitir transação:', error);
+      return {
+        txid: '',
+        success: false,
+        message: 'Falha ao transmitir transação para a rede'
+      };
     }
+  }
+
+  /**
+   * Health check das APIs
+   */
+  async healthCheck(): Promise<boolean> {
+    try {
+      const status = await bitcoinDataService.healthCheck();
+      const isHealthy = status.mempool;
+      
+      console.log('🔍 [BitcoinApiService] Health check:', status);
+      return isHealthy;
+    } catch (error) {
+      console.error('❌ [BitcoinApiService] Health check failed:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Determina o tipo de endereço
+   */
+  private getAddressType(address: string): string {
+    if (address.startsWith('1')) return 'p2pkh';
+    if (address.startsWith('3')) return 'p2sh';
+    if (address.startsWith('bc1')) return 'p2wpkh';
+    return 'unknown';
+  }
+
+  /**
+   * Estima o tamanho de uma transação
+   */
+  private estimateTransactionSize(inputs: number, outputs: number): number {
+    // Estimativa básica baseada em inputs e outputs
+    const inputSize = 148; // Tamanho médio de um input
+    const outputSize = 34; // Tamanho médio de um output
+    const overhead = 10; // Overhead da transação
+    
+    return (inputs * inputSize) + (outputs * outputSize) + overhead;
   }
 }
 

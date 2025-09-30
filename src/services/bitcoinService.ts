@@ -1821,6 +1821,12 @@ export class BitcoinService {
     }
   }
 
+  // Força atualização de saldo ignorando cache
+  async forceRefreshBalance(address: string): Promise<{ balance: number }> {
+    console.log('🔄 [DEBUG] forceRefreshBalance - Forçando atualização para:', address);
+    return this.getAddressBalance(address, true);
+  }
+
   // Deleta a carteira salva
   async deleteWallet(): Promise<void> {
     await AsyncStorage.removeItem(this.STORAGE_KEY);
@@ -2020,9 +2026,9 @@ export class BitcoinService {
     }
   }
 
-  async getAddressBalance(address: string): Promise<{ balance: number }> {
+  async getAddressBalance(address: string, forceRefresh: boolean = false): Promise<{ balance: number }> {
     try {
-      console.log('🔍 [DEBUG] getAddressBalance chamado para:', address);
+      console.log('🔍 [DEBUG] getAddressBalance chamado para:', address, 'forceRefresh:', forceRefresh);
       console.log('🔍 [DEBUG] Estado atual do bitcoinService:', {
         hasMnemonic: !!this.mnemonic,
         hasSeed: !!this.seed,
@@ -2030,6 +2036,12 @@ export class BitcoinService {
         cacheSize: this.balanceCache.size,
         currentWalletId: this.currentWalletId
       });
+      
+      // Se forceRefresh, limpar cache para este endereço
+      if (forceRefresh) {
+        this.balanceCache.delete(address);
+        console.log('🔄 [DEBUG] Cache limpo para forçar atualização do endereço:', address);
+      }
       
       // Verificar cache primeiro
       const cached = this.balanceCache.get(address);
